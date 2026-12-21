@@ -462,6 +462,74 @@ function gpsStartKey() {
 }
 function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking, plan: PLAN() }, extra || {}); }
 
+// ---- which lift am I riding? (from the last GPS fixes) ----
+const track = [];
+function liftRide(n, minSpan, minRise) {
+  if (!data || track.length < n) return null;
+  const pts = track.slice(-n);
+  if (pts[n - 1][2] - pts[0][2] < minSpan * (n - 1) / n) return null;
+  for (const l of data.lifts) {
+    if (/magic_carpet|rope_tow/.test(l.type) || l.coords.length < 2) continue;
+    const o = l.coords[0], kx = Math.cos(o[0] * Math.PI / 180) * 111320, ky = 110540;
+    const xy = q => [(q[1] - o[1]) * kx, (q[0] - o[0]) * ky];
+    const L = l.coords.map(xy), cum = [0];
+    for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
+    const total = cum[cum.length - 1];
+    let ok = true, first = null, last = null;
+    for (const q of pts) {
+      const P = xy(q); let best = { d: Infinity, a: 0 };
+      for (let i = 0; i + 1 < L.length; i++) {
+        const vx = L[i + 1][0] - L[i][0], vy = L[i + 1][1] - L[i][1], l2 = vx * vx + vy * vy || 1;
+        const t = Math.max(0, Math.min(1, ((P[0] - L[i][0]) * vx + (P[1] - L[i][1]) * vy) / l2));
+        const d = Math.hypot(L[i][0] + vx * t - P[0], L[i][1] + vy * t - P[1]);
+        if (d < best.d) best = { d, a: cum[i] + t * (cum[i + 1] - cum[i]) };
+      }
+      if (best.d > 35 || best.a < 5 || best.a > total - 5) { ok = false; break; }
+      if (first === null) first = best.a; last = best.a;
+    }
+    if (ok && last - first >= minRise) return l;     // moving up along this lift
+  }
+  return null;
+}
+const liftEndsOf = l => graph && graph.liftEnds.find(e => e.lift.id === l.id);
+const sameLift2 = (key, l) => { const le = key && graph && R.findLift(graph, key); return !!le && le.lift.id === l.id; };
+const isTransfer = it => !!(it && it.ride && it.to && it.to.lift && !sameLift2(it.to.lift, (R.findLift(graph, it.ride) || {}).lift || {}));
+
+// On a lift the current route did not plan: jump ahead in the plan, or ask what to do.
+let idleLiftSeen = null;
+function onUnplannedLift(l) {
+  const le = liftEndsOf(l); if (!le) return false;
+  const ps = planState(), items = PLAN().items;
+  if (!cur) {
+    if (idleLiftSeen === l.id) return false;
+    idleLiftSeen = l.id;
+    const it = items[ps.idx];
+    offerChoice({ text: `${l.name} 타는 중이네요.`, def: 'none', upLabel: '이 리프트 한 바퀴 안내', nextLabel: '오늘 계획 안내',
+      again: () => startGuide('free', { t: l.name + ' 한 바퀴', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
+      next: () => { if (!it) return; if (it.ride && sameLift2(it.ride, l)) startGuide('plan', it, { startKey: le.bot }); else startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, { prefix: [le.bot, le.top], allowHarder: true }); } });
+    return true;
+  }
+  if (cur.liftSeen === l.id) return false;
+  cur.liftSeen = l.id;
+  const ahead = cur.res.guide.steps.find(st => st.kind === 'lift' && st.way === l.id && st.start <= cur.tracker.along + 400);
+  if (ahead) return false;                                   // this lift is part of the route
+  if (cur.kind === 'plan' || cur.kind === 'free') {
+    const k = items.findIndex((it, i) => i >= ps.idx && it.ride && sameLift2(it.ride, l));
+    if (k >= 0) {
+      ps.idx = k; ps.lap = 0; savePlan(ps);
+      speak(`${l.name} 타고 계시네요. 계획의 ${items[k].t}로 맞출게요.`, true);
+      startGuide('plan', items[k], { startKey: le.bot });
+      return true;
+    }
+  }
+  const resumeKind = cur.kind === 'free' ? 'plan' : cur.kind, resumeItem = cur.kind === 'free' ? items[ps.idx] : cur.item;
+  const back = resumeKind === 'meal' ? '식당으로 계속' : resumeKind === 'home' ? '하산 계속' : '계획으로 돌아가기';
+  offerChoice({ text: `계획에 없는 ${l.name}를 타고 계시네요.`, def: 'next', upLabel: '이 리프트 자유 코스', nextLabel: back,
+    again: () => startGuide('free', { t: l.name + ' 자유 코스', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
+    next: () => { if (!resumeItem) { stopGuide(); return; } startGuide(resumeItem.home ? 'home' : resumeItem.meal ? 'meal' : 'plan', resumeItem, { prefix: [le.bot, le.top], allowHarder: true }); } });
+  return true;
+}
+
 function intro(kind, item, res) {
   const d = N.describeRoute(res.guide);
   const parts = [];
@@ -526,8 +594,9 @@ function offerChoice(o) {
   closeChoice();
   choice = Object.assign({ deadline: Date.now() + 15000 }, o);
   if (KEYS()) NATIVE.listenKeys(true);
-  const how = KEYS() ? '볼륨 올림은 한 번 더, 볼륨 내림은 다음 코스예요.' : '화면에서 한 번 더나 다음 단계를 누를 수 있어요.';
-  speak(`${o.text} ${how} 15초 뒤에는 ${o.def === 'again' ? '한 번 더' : o.nextLabel} 안내를 시작해요.`, true);
+  const up = o.upLabel || '한 번 더', after = o.def === 'again' ? up : o.def === 'next' ? o.nextLabel : null;
+  const how = KEYS() ? `볼륨 올림, ${up}. 볼륨 내림, ${o.nextLabel}.` : `화면에서 ${up} 또는 ${o.nextLabel}를 고를 수 있어요.`;
+  speak(`${o.text} ${how} ${after ? `15초 뒤에는 ${after}로 진행해요.` : '15초 안에 고르지 않으면 그대로 둘게요.'}`, true);
   choice.timer = setTimeout(() => resolveChoice(0), 15500);
   renderChoice();
 }
@@ -539,9 +608,9 @@ function closeChoice() {
 function resolveChoice(dir) {
   if (!choice) return;
   const c = choice; closeChoice();
-  const go = dir > 0 ? c.again : dir < 0 ? c.next : (c.def === 'again' ? c.again : c.next);
+  const go = dir > 0 ? c.again : dir < 0 ? c.next : (c.def === 'again' ? c.again : c.def === 'next' ? c.next : null);
   if (dir) buzz(dir > 0 ? [80] : [80, 80, 80]);
-  go();
+  if (go) go(); else renderPlan();
 }
 function renderChoice() {
   if (!choice) return;
@@ -549,9 +618,10 @@ function renderChoice() {
   $('banner').hidden = false;
   $('bArrow').innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 4 L31 16 H9 Z" fill="#ffb703"/><path d="M20 36 L31 24 H9 Z" fill="#fff"/></svg>';
   $('bDist').textContent = '선택';
-  $('bText').textContent = KEYS() ? `볼륨↑ 한 번 더 · 볼륨↓ ${choice.nextLabel}` : `한 번 더 / ${choice.nextLabel}`;
-  $('bWarn').textContent = `${secs}초 뒤 자동: ${choice.def === 'again' ? '한 번 더' : choice.nextLabel}`;
-  if (NATIVE) NATIVE.status(`볼륨↑ 한 번 더 · 볼륨↓ ${choice.nextLabel} (${secs}초)`);
+  const up = choice.upLabel || '한 번 더', after = choice.def === 'again' ? up : choice.def === 'next' ? choice.nextLabel : '그대로';
+  $('bText').textContent = KEYS() ? `볼륨↑ ${up} · 볼륨↓ ${choice.nextLabel}` : `${up} / ${choice.nextLabel}`;
+  $('bWarn').textContent = `${secs}초 뒤 자동: ${after}`;
+  if (NATIVE) NATIVE.status(`볼륨↑ ${up} · 볼륨↓ ${choice.nextLabel} (${secs}초)`);
 }
 window.__volKey = dir => { if (choice) resolveChoice(dir); };
 const pastHomeBy = () => { const [h, m] = PLAN().homeBy.split(':').map(Number); const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
@@ -594,6 +664,7 @@ function onArrive() {
       again: () => startGuide('plan', item), next: () => startGuide('home', { home: true, t: '하산' }) });
     return;
   }
+  if (isTransfer(item)) { advancePlan(); return; }        // a "go to the next lift" step: just carry on
   const rep = item.repeat || 1, nxt = PLAN().items[ps.idx + 1];
   const nextLabel = nxt ? nxt.t : '하산';
   offerChoice({
@@ -608,9 +679,14 @@ function reroute() {
   cur.lastReroute = Date.now();
   const n = me && R.nearestNode(graph, me, 300);
   const rr = n && PL.rerouteFrom(graph, cur.res, n.key, cur.tracker.along, maxDiff);
-  if (!rr) { speak('경로를 벗어났어요. 가까운 코스로 돌아가 주세요.', true); return; }
-  cur.res = rr; cur.tracker = new N.Tracker(rr.guide); drawRoute(rr.guide);
-  speak(`경로를 다시 찾았어요. ${rr.guide.maneuvers[0].text}.`, true);
+  const quiet = Date.now() - (cur.lastRerouteSpeech || 0) < 40000;
+  if (!rr) { if (!quiet) { cur.lastRerouteSpeech = Date.now(); speak('경로를 벗어났어요. 가까운 코스로 돌아가 주세요.', true); } return; }
+  cur.res = rr; cur.tracker = new N.Tracker(rr.guide); drawRoute(rr.guide); cur._man = null; cur.offSince = 0;
+  const first = rr.guide.maneuvers[0];
+  if (!quiet || rr.harder) {
+    cur.lastRerouteSpeech = Date.now();
+    speak(`새 경로로 안내할게요. ${rr.harder ? '주의, 여기서는 한 단계 어려운 구간을 지나야 해요. ' : ''}${first.text}.`, true);
+  }
 }
 
 function renderBanner(o) {
@@ -644,7 +720,7 @@ function renderNav() {
   const d = N.describeRoute(res.guide);
   $('navInfo').textContent = [d.lifts.length ? '리프트: ' + d.lifts.join(' → ') : '', d.runs.length ? '코스: ' + d.runs.join(' → ') : '', d.downs.length ? '타고 하산: ' + d.downs.join(', ') : '', `약 ${res.minutes}분`].filter(Boolean).join(' · ');
   $('navSteps').innerHTML = res.guide.maneuvers.map(m => `<li>${esc(m.text)}${m.warn ? ` <span class="warn">${esc(m.warn)}</span>` : ''}</li>`).join('');
-  $('againBtn').hidden = kind === 'meal' || kind === 'home';
+  $('againBtn').hidden = kind === 'meal' || kind === 'home' || (kind === 'plan' && isTransfer(item));
   $('nextBtn').hidden = kind !== 'plan' && kind !== 'home';
   $('nextBtn').textContent = kind === 'home' ? '하산 취소 · 계획 계속' : '다음 단계';
 }
@@ -652,16 +728,26 @@ function renderNav() {
 // ---------- GPS ----------
 function onFix(p, acc, speed, head) {
   me = p; meAcc = acc || 30; lastFixT = Date.now(); meSpeed = speed || 0; meHeading = head;
-  if (!cur) { drawMe(p, meAcc, meSpeed > 1 && head != null ? head : null); if (follow) camera(p, 0); return; }
+  track.push([p[0], p[1], Date.now()]); if (track.length > 40) track.shift();
   if (choice) { if (Date.now() > choice.deadline) { resolveChoice(0); return; } drawMe(p, meAcc, null); renderChoice(); return; }
+  if (!cur) {
+    drawMe(p, meAcc, meSpeed > 1 && head != null ? head : null); if (follow) camera(p, 0);
+    const l = !demo && liftRide(10, 10000, 30); if (l) onUnplannedLift(l); else if (!liftRide(4, 3000, 1)) idleLiftSeen = null;
+    return;
+  }
   if (cur.arrived) { if (Date.now() - cur.arrivedAt > 1500) fireArrive(); return; }
+  const lift = liftRide(10, 10000, 30);
+  if (lift && onUnplannedLift(lift)) return;
   const o = cur.tracker.update(p, meAcc, meSpeed);
   drawMe(p, meAcc, o.bearing);
   if (o.offRoute && !cur.arrived) {
     renderBanner(o);
-    if (Date.now() - cur.lastReroute > 12000) reroute();
+    cur.offSince = cur.offSince || Date.now();
+    // wait a few seconds (and don't reroute while going up some lift: that is handled above)
+    if (Date.now() - cur.offSince > 5000 && Date.now() - cur.lastReroute > 12000 && !liftRide(4, 3000, 12)) reroute();
     return;
   }
+  cur.offSince = 0;
   if (passedLine) passedLine.setLatLngs(cur.tracker.g.pts.filter((q, i) => cur.tracker.g.cum[i] <= o.along).concat([o.snapped]));
   if (cur._man !== o.next) { cur._man = o.next; drawManeuver(o.next); }
   renderBanner(o);

@@ -53,20 +53,23 @@
       end = { key: ride.top, coord: g.pos.get(ride.top), label: `${ride.lift.name} 정상` }; endKind = 'top';
     }
     if (!end) return { error: '도착지를 데이터에서 찾지 못했어요.' };
-    let start = ctx.startKey, note = '';
+    const prefix = ctx.prefix && ctx.prefix.length ? ctx.prefix : null;   // e.g. finish the lift you are on first
+    let start = prefix ? prefix[0] : ctx.startKey, note = '';
     if (!start) {
       if (!ride) return { error: '현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.' };
       start = ride.bot; note = 'GPS가 스키장 밖이라 리프트 타는 곳부터 안내해요.';
     }
-    const keys = [start];
-    if (ride) { if (start !== ride.bot) keys.push(ride.bot); keys.push(ride.top); }
+    const keys = prefix ? prefix.slice() : [start];
+    if (ride) { if (keys[keys.length - 1] !== ride.bot) keys.push(ride.bot); keys.push(ride.top); }
     if (end.key !== keys[keys.length - 1]) keys.push(end.key);
     const download = item.home ? true : (ride ? 'never' : false);
     let r = keys.length > 1 ? R.routeChain(g, keys, ctx.maxDiff, item.prefer, download) : { minutes: 0, steps: [], edges: [], legEnds: [] };
     if (!r && download === 'never') r = R.routeChain(g, keys, ctx.maxDiff, item.prefer, false);
+    let harder = false;
+    if (!r && ctx.allowHarder && ctx.maxDiff < 3) { r = R.routeChain(g, keys, ctx.maxDiff + 1, item.prefer, true); harder = !!r; }
     if (!r) return { error: `${COLOR[ctx.maxDiff] || ''} 코스 이하로 갈 수 있는 길을 못 찾았어요. 난이도를 한 단계 올려보세요.` };
-    const guide = N.buildGuide(g, r, { maxDiff: ctx.maxDiff, endLabel: end.label, startPos: g.pos.get(start) });
-    return Object.assign(out, { r, guide, end, endKind, note, keys, download, minutes: r.minutes });
+    const guide = N.buildGuide(g, r, { maxDiff: harder ? ctx.maxDiff + 1 : ctx.maxDiff, endLabel: end.label, startPos: g.pos.get(start) });
+    return Object.assign(out, { r, guide, end, endKind, note, keys, download, minutes: r.minutes, harder });
   }
 
   // After going off route: from a new start, to the waypoints not reached yet.
@@ -74,10 +77,12 @@
     const rest = (cur.guide.legEnds || []).filter(l => l.along > along + 20).map(l => l.key);
     if (!rest.length) rest.push(cur.end.key);
     const keys = [fromKey, ...rest.filter((k, i) => i || k !== fromKey)];
-    const r = keys.length > 1 ? R.routeChain(g, keys, maxDiff, cur.item.prefer, cur.download) || R.routeChain(g, keys, maxDiff, cur.item.prefer, true) : null;
+    if (keys.length < 2) return null;
+    let r = R.routeChain(g, keys, maxDiff, cur.item.prefer, cur.download) || R.routeChain(g, keys, maxDiff, cur.item.prefer, true), harder = false;
+    if (!r && maxDiff < 3) { r = R.routeChain(g, keys, maxDiff + 1, cur.item.prefer, true); harder = !!r; }
     if (!r) return null;
-    const guide = N.buildGuide(g, r, { maxDiff, endLabel: cur.end.label, startPos: g.pos.get(fromKey) });
-    return Object.assign({}, cur, { r, guide, keys, minutes: r.minutes });
+    const guide = N.buildGuide(g, r, { maxDiff: harder ? maxDiff + 1 : maxDiff, endLabel: cur.end.label, startPos: g.pos.get(fromKey) });
+    return Object.assign({}, cur, { r, guide, keys, minutes: r.minutes, harder });
   }
 
   function isOpenAt(d, date) {

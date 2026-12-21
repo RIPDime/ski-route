@@ -299,6 +299,7 @@
         return out;
       }
       if (m.kind === 'download') { if (d <= 80) say(':near', `${m.text}.`); return out; }
+      if (m.kind === 'start' || m.kind === 'warn') return out;   // shown on screen; the intro already said it
       const shortText = m.pos ? POS_KO[m.pos] : m.kind === 'unload' || m.kind === 'turn' ? DIR_KO[m.dir] : m.text;
       const buzzPat = (m.pos === 'left' || /left/.test(m.dir || '')) ? [100, 100, 100] : [100, 100, 100, 100, 100];
       if (d <= nearD) say(':near', `${shortText}${m.name ? ', ' + m.name : ''}`, buzzPat);
