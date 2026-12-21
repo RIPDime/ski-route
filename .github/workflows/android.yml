@@ -32,11 +32,29 @@ jobs:
           restore-keys: usgs-tiles-v1-
       - name: Download tiles if missing
         run: python scripts/tiles.py || echo "tiles failed"
-      - name: Keep the same signing key between builds (so updates install over the old app)
-        uses: actions/cache@v4
+      - name: Restore the app signing key (kept only in this repo's Actions cache)
+        id: key
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.android/debug.keystore
-          key: debug-keystore-v1
+          path: |
+            android/app/ci.keystore
+            android/app/ci-keystore.properties
+          key: ci-signing-key-v1
+      - name: Create the signing key on the first build
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          PW=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore android/app/ci.keystore -storepass "$PW" -keypass "$PW" -alias skiroute \
+            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=ski-route personal"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=skiroute\n' "$PW" "$PW" > android/app/ci-keystore.properties
+      - name: Save the signing key for later builds
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            android/app/ci.keystore
+            android/app/ci-keystore.properties
+          key: ci-signing-key-v1
       - name: Bundle the web app into the APK
         run: |
           W=android/app/src/main/assets/www

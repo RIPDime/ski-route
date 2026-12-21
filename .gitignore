@@ -5,3 +5,5 @@ android/build/
 android/app/build/
 android/app/src/main/assets/www/
 android/local.properties
+android/app/ci.keystore
+android/app/ci-keystore.properties
