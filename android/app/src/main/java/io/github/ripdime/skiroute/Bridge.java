@@ -47,8 +47,19 @@ final class Bridge {
     /** Returns false if location permission is missing (the service needs it). */
     @JavascriptInterface public boolean startGuidance(String title) {
         if (app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
-        NavService.start(app, title);
-        return true;
+        try {
+            NavService.start(app, title);
+            return true;
+        } catch (RuntimeException e) {   // e.g. not allowed to start from the background
+            return NavService.running;
+        }
+    }
+
+    /** "fine", "coarse" (approximate only: GPS unusable) or "none". */
+    @JavascriptInterface public String locationPermission() {
+        if (app.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) return "fine";
+        if (app.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) return "coarse";
+        return "none";
     }
 
     @JavascriptInterface public void stopGuidance() { NavService.stop(app); }

@@ -66,7 +66,12 @@ final class WebHolder {
 
                 @Override
                 public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-                    // The page process died (rare): rebuild the WebView next time the app is shown.
+                    // The page process died (rare): rebuild the WebView next time the app is shown,
+                    // and if we were guiding, say so (the screen may be off).
+                    if (NavService.running) {
+                        Speaker.get(app).speak("안내 화면이 멈췄어요. 휴대폰을 켜고 앱을 다시 열어주세요.", true);
+                        NavService.update(app, "안내가 멈췄어요. 앱을 다시 열어주세요");
+                    }
                     ViewGroup parent = (ViewGroup) view.getParent();
                     if (parent != null) parent.removeView(view);
                     view.destroy();

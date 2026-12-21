@@ -75,8 +75,9 @@ public class NavService extends Service {
                 startForeground(ID, n);
             }
         } catch (RuntimeException e) {
-            // e.g. location permission was taken away: run without the background guarantee
+            // e.g. location permission was taken away: don't leave a half-started service behind
             running = false;
+            stopSelf();
             return START_NOT_STICKY;
         }
         running = true;

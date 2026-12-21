@@ -232,6 +232,9 @@
   class Tracker {
     constructor(guide) {
       this.g = guide; this.along = 0; this.off = 0; this.done = new Set(); this.lastAnnounce = -1e9; this.arrived = false;
+      // loop (ends where it starts, e.g. at the same lift): the end must not be matched from the first half
+      this.loop = guide.pts.length > 1 && R.dist(guide.pts[0], guide.pts[guide.pts.length - 1]) < 150;
+      this.engaged = false;   // false until we are actually on the route (walking to the start doesn't count as off-route)
     }
     // Nearest point on the route between `from` and `to` metres. With tol, take the earliest
     // stretch within tol metres instead, so a run passing under the lift line is not jumped to.
@@ -254,9 +257,23 @@
     update(p, acc, speed) {
       const G = this.g, out = { speak: [], buzz: null };
       if (!G.pts.length) return out;
-      let s = this.snap(p, this.along - 80, this.along + 900, Math.max(25, acc || 0));
-      if (s.d > 45) { const s2 = this.snap(p, this.along - 300, Infinity, 30); if (s2.d < s.d && s2.d < 35) s = s2; }
+      if (G.pts.length < 2 || G.total < 5) {   // already at the destination (empty route)
+        this.arrived = true;
+        return Object.assign(out, { arrived: true, along: G.total, remaining: 0, dist: 0, snapped: G.pts[0], bearing: 0,
+          next: G.maneuvers[G.maneuvers.length - 1], toNext: 0, step: G.steps[0] });
+      }
+      const cap = this.loop && this.along < G.total / 2 ? Math.max(G.total - 300, G.total / 2 + 50) : Infinity;
+      let s = this.snap(p, this.along - 80, Math.min(this.along + 900, cap), Math.max(25, acc || 0));
+      if (s.d > 45) { const s2 = this.snap(p, this.along - 300, cap, 30); if (s2.d < s.d && s2.d < 35) s = s2; }
       const thr = Math.max(45, (acc || 20) * 1.3);
+      if (!this.engaged) {
+        if (s.d <= thr) this.engaged = true;
+        else {   // still getting to the start of the route: no off-route, no instructions yet
+          out.approach = true; out.dist = R.dist(p, G.pts[0]); out.along = 0; out.remaining = G.total;
+          out.snapped = G.pts[0]; out.bearing = bearing(p, G.pts[0]); out.next = G.maneuvers[0]; out.toNext = out.dist;
+          return out;
+        }
+      }
       if (s.d > thr) this.off++; else { this.off = 0; if (s.along > this.along - 25) this.along = Math.max(this.along - 25, s.along); }
       // Near the finish the route often doubles back on itself (run end -> lift station), and the
       // snap can stay on the earlier stretch. Count it as arrived when we are at the end point.
@@ -289,7 +306,7 @@
         return out;
       }
       if (m.kind === 'board') {
-        if (d <= 60) say(':near', `${m.name} 타세요. ${m.detail}.`, [150, 80, 150]);
+        if (d <= 60 && s.d < 40) say(':near', `${m.name} 타세요. ${m.detail}.`, [150, 80, 150]);
         else if (d <= Math.max(250, v * 15)) say(':far', `${spokenDist(d)} 앞, ${m.name} 타는 곳`);
         return out;
       }

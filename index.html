@@ -222,7 +222,15 @@ const isoTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.ge
 const today = () => new Date().toDateString();
 
 // ---------- state ----------
-let data = null, graph = null, status = store.get('status'), parking = store.get('parking');
+let data = null, graph = null, status = store.get('status');
+// Saved parking spot counts only on the day it was saved, and only near today's base.
+function todayParking() {
+  const p = store.get('parking2');
+  if (!p || !Array.isArray(p.coord) || p.date !== isoToday()) return null;
+  const base = PLAN().base || {}, b = Array.isArray(base.coord) ? base.coord : (graph && (PL.liftPoint(graph, base) || {}).coord);
+  if (b && R.dist(p.coord, b) > 2500) return null;
+  return p.coord;
+}
 let maxDiff = store.get('maxDiff') || 2;
 // Plans: today's plan file (data/plan.json, updated each morning) > last saved copy > built-in plans.
 const DEFAULT_PLAN = { homeBy: '15:00', base: { label: '베이스', lift: 'tram', end: 'bot' } };
@@ -230,8 +238,11 @@ let PLAN_LIST = Object.entries(SKI_PLANS.PLANS).map(([k, p]) => Object.assign({ 
 let planInfo = { src: '앱 기본값' }, planId = store.get('planId') || PLAN_LIST[0].id;
 const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function validPlans(j) {
+  const okItem = it => it && typeof it.t === 'string' && (it.ride || it.meal || it.home)
+    && (!it.ride || typeof it.ride === 'string') && (!it.meal || SKI_PLANS.DINING.some(d => d.key === it.meal))
+    && (!it.to || typeof it.to.lift === 'string') && (!it.prefer || Array.isArray(it.prefer));
   return !!(j && Array.isArray(j.plans) && j.plans.length && j.plans.every(p => p && p.id && p.title && Array.isArray(p.items) && p.items.length
-    && p.items.every(it => it && it.t && (it.ride || it.meal || it.home))));
+    && (!p.homeBy || /^\d{1,2}:\d{2}$/.test(p.homeBy)) && p.items.every(okItem)));
 }
 function pickPlan() {
   const t = isoToday(), dated = PLAN_LIST.find(p => p.date === t), saved = store.get('planId');
@@ -350,6 +361,7 @@ function drawBase() {
     const t = PL.dining(graph, data, d);
     if (t) L.marker(t.coord, { icon: icon(`<span class="pin up">🍴 ${esc(d.name)}</span>`, '', [0, 0]), interactive: false, keyboard: false }).addTo(baseLayer);
   }
+  const parking = todayParking();
   if (parking) L.marker(parking, { icon: icon(`<span class="pin up">🅿️ 내 차</span>`, '', [0, 0]), interactive: false, keyboard: false }).addTo(baseLayer);
   toggleLabels();
 }
@@ -448,11 +460,12 @@ function renderReady() {
     [!!data, data ? `코스 데이터 ✓` : '코스 데이터 없음'],
     NATIVE ? [true, '오프라인 지도 ✓ (앱에 포함)'] : [!!(t && t.count), t && t.count ? `오프라인 지도 ✓` : '오프라인 지도 저장 안 됨'],
     NATIVE ? [tts === 'ok', tts === 'ok' ? '한국어 음성 ✓' : tts === 'missing' ? '한국어 음성 설치 필요' : '음성 준비 중'] : [!!voice, voice ? '한국어 음성 ✓' : '한국어 음성 확인 필요'],
-    [!!parking, parking ? '주차 위치 ✓' : '주차 위치 저장 전'],
+    [!!todayParking(), todayParking() ? '오늘 주차 위치 ✓' : '주차 위치 저장 전'],
     [statusFresh(), status && status.fetched ? `리프트·코스 상태 ${isoTime(status.fetched)}${status.trails ? ` · 닫힌 코스 ${Object.values(status.trails).filter(v => v === false).length}/${Object.keys(status.trails).length}` : ''}` : '리프트 상태 없음']
   ];
+  if (NATIVE && NATIVE.locationPermission && NATIVE.locationPermission() !== 'fine') chips.unshift([false, '정확한 위치 권한 필요 ›']);
   if (NATIVE && !NATIVE.batteryUnrestricted()) chips.push([false, '배터리 사용: 제한 없음 권장 ›']);
-  el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터|설치/.test(t) ? 'bad' : '')}"${/배터리/.test(t) ? ' data-battery role="button" tabindex="0"' : ''}>${esc(t)}</span>`).join('');
+  el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터|설치|권한/.test(t) ? 'bad' : '')}"${/배터리|위치 권한/.test(t) ? ' data-battery role="button" tabindex="0"' : ''}>${esc(t)}</span>`).join('');
 }
 function itemSub(it) {
   if (it.meal) { const d = DINING.find(x => x.key === it.meal); return (it.ride ? `${graph ? liftName(it.ride) : it.ride} 타고 · ` : '') + (d ? d.desc : ''); }
@@ -496,10 +509,10 @@ document.querySelectorAll('#diffSeg button').forEach(b => {
 // ---------- guidance ----------
 function gpsStartKey() {
   if (!me || Date.now() - lastFixT > 120000) return null;
-  const n = R.nearestNode(graph, me, 300);
+  const n = nearestRideable(me, 300);
   return n ? n.key : null;
 }
-function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking, plan: PLAN(), closedRuns: closedRunSet() }, extra || {}); }
+function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking: todayParking(), plan: PLAN(), closedRuns: closedRunSet() }, extra || {}); }
 function trailInfo() { return statusFresh() && status.trails ? R.trailClosures(status.trails) : { closed: new Set(), partly: new Map() }; }
 const closedRunSet = () => trailInfo().closed;
 
@@ -546,7 +559,7 @@ function onUnplannedLift(l) {
     idleLiftSeen = l.id;
     const it = items[ps.idx];
     offerChoice({ text: `${l.name} 타는 중이네요.`, def: 'none', upLabel: '이 리프트 한 바퀴 안내', nextLabel: '오늘 계획 안내',
-      again: () => startGuide('free', { t: l.name + ' 한 바퀴', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
+      again: () => guideFree({ t: l.name + ' 한 바퀴', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
       next: () => { if (!it) return; if (it.ride && sameLift2(it.ride, l)) guidePlan(it, { startKey: le.bot }); else guidePlan(it, { prefix: [le.bot, le.top], allowHarder: true }); } });
     return true;
   }
@@ -555,9 +568,10 @@ function onUnplannedLift(l) {
   const ahead = cur.res.guide.steps.find(st => st.kind === 'lift' && st.way === l.id && st.start <= cur.tracker.along + 400);
   if (ahead) return false;                                   // this lift is part of the route
   if (cur.kind === 'plan' || cur.kind === 'free') {
-    const k = items.findIndex((it, i) => i >= ps.idx && it.ride && sameLift2(it.ride, l));
+    let k = items.findIndex((it, i) => i >= ps.idx && it.ride && sameLift2(it.ride, l));
+    if (k > ps.idx && !ps.mealDone && items.slice(ps.idx, k).some(it => it.meal)) k = -1;   // don't silently skip lunch
     if (k >= 0) {
-      ps.idx = k; ps.lap = 0; savePlan(ps);
+      if (k !== ps.idx) { ps.idx = k; ps.lap = 0; } savePlan(ps);
       speak(`${l.name} 타고 계시네요. 계획의 ${items[k].t}로 맞출게요.`, true);
       guidePlan(items[k], { startKey: le.bot });
       return true;
@@ -566,7 +580,7 @@ function onUnplannedLift(l) {
   const resumeKind = cur.kind === 'free' ? 'plan' : cur.kind, resumeItem = cur.kind === 'free' ? items[ps.idx] : cur.item;
   const back = resumeKind === 'meal' ? '식당으로 계속' : resumeKind === 'home' ? '하산 계속' : '계획으로 돌아가기';
   offerChoice({ text: `계획에 없는 ${l.name}를 타고 계시네요.`, def: 'next', upLabel: '이 리프트 자유 코스', nextLabel: back,
-    again: () => startGuide('free', { t: l.name + ' 자유 코스', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
+    again: () => guideFree({ t: l.name + ' 자유 코스', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
     next: () => { if (!resumeItem) { stopGuide(); return; } guidePlan(resumeItem, { prefix: [le.bot, le.top], allowHarder: true }); } });
   return true;
 }
@@ -588,16 +602,16 @@ function intro(kind, item, res) {
 
 function startGuide(kind, item, extraCtx) {
   closeChoice();
-  if (!graph) { toast('코스 데이터가 아직 없어요. 인터넷이 될 때 앱을 열어주세요.'); return false; }
+  const soft = !!(extraCtx && extraCtx.soft);
+  if (!graph) { const e = { error: '코스 데이터가 아직 없어요. 인터넷이 될 때 앱을 열어주세요.', code: 'nodata' }; if (!soft) toast(e.error); return e; }
   const res = PL.routeFor(graph, data, item, ctx(Object.assign(kind === 'home' || kind === 'meal' ? { allowHarder: true } : {}, extraCtx || {})));
   if (res.error) {
-    // closed / not in the data / no way there: the caller may skip this step
-    if (/closed|nodata|noroute/.test(res.code || '') && kind === 'plan') return 'skip:' + res.error;
-    toast(res.error); speak(res.error, true); return false;
+    if (!soft) { toast(res.error); speak(res.error, true); }
+    return { error: res.error, code: res.code || 'noroute' };
   }
   const held = res.guide.steps.filter(st => st.kind === 'lift' && liftStatusById(st.way) === 'hold').map(st => st.name);
   const partly = trailInfo().partly, partNames = [...new Set(res.guide.steps.filter(st => st.kind === 'run' && st.name && partly.has(R.baseKey(st.name))).map(st => st.name))];
-  cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false };
+  cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false, startedAt: Date.now() };
   drawRoute(res.guide);
   show('nav'); renderNav(); keepAwake(true);
   if (NATIVE && !NATIVE.startGuidance(kind === 'home' ? '하산 안내' : kind === 'meal' ? '점심 · ' + res.end.label : item.t))
@@ -619,30 +633,58 @@ function stopGuide() {
   keepAwake(false); setFollow(false); if (demo) demo.stop();
   show('plan');
 }
+const SKIPPABLE = /closed|nodata|noroute/;
+const kindOf = it => it.home ? 'home' : it.meal ? 'meal' : 'plan';
+// Start a step. Lunch/home steps fall back to simpler versions (no planned lift/run, then plain "go home").
+function startStep(kind, it, extra) {
+  const tries = [it];
+  if ((kind === 'meal' || kind === 'home') && (it.ride || it.prefer)) tries.push(Object.assign({}, it, { ride: null, prefer: null }));
+  if (kind === 'home') tries.push({ home: true, t: '하산' });
+  let r = null;
+  for (const t of tries) {
+    r = startGuide(kind, t, Object.assign({}, extra || {}, { soft: true }));
+    if (r === true) return true;
+    if (r.code === 'nogps') break;
+  }
+  return r || { error: '경로를 만들지 못했어요.', code: 'noroute' };
+}
+// Korean particle: "하산으로", "다음 코스로"
+const ro = w => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
+// Nothing can be started: say so and leave the screen usable.
+function guideFree(item, extra) {
+  const r = startGuide('free', item, Object.assign({}, extra || {}, { soft: true }));
+  if (r !== true) failStop(item, r);
+  return r;
+}
+function failStop(it, r) {
+  const msg = it && it.home ? `하산 경로를 못 찾았어요. ${r.error} 순찰대나 직원에게 길을 물어보세요.` : r.error;
+  toast(msg); speak(msg, true);
+  if (cur) stopGuide();
+}
 // Start one plan step; if it can't be done today, say why and move on to the next step.
 function guidePlan(it, extra) {
-  const r = startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, extra);
-  if (typeof r === 'string') {
-    speak(`${it.t}: ${r.slice(5)} 건너뛸게요.`, true);
+  const kind = kindOf(it), r = startStep(kind, it, extra);
+  if (r === true) return true;
+  if (SKIPPABLE.test(r.code) && kind !== 'home') {
+    speak(`${it.t}: ${r.error} 건너뛸게요.`, true);
     const ps = planState(), k = PLAN().items.indexOf(it);
     if (k >= 0) { ps.idx = k + 1; ps.lap = 0; savePlan(ps); }
     startPlanCurrent();
+    return r;
   }
+  failStop(it, r);
   return r;
 }
 function startPlanCurrent() {
   const skipped = [];
-  for (let guard = 0; guard < 30; guard++) {
+  for (let guard = 0; guard < 40; guard++) {
     const ps = planState(), it = PLAN().items[ps.idx];
     if (!it) { speak((skipped.length ? `${skipped.join(', ')}는 오늘 할 수 없어서 건너뛰었어요. ` : '') + '오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; }
     if (it.meal && ps.mealDone) { ps.idx++; ps.lap = 0; savePlan(ps); continue; }
-    const r = startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, it.home || it.meal ? { allowHarder: true } : null);
-    if (typeof r === 'string' && r.startsWith('skip:')) {
-      skipped.push(it.t);
-      if (it.home) { toast(r.slice(5)); speak(`하산 경로를 못 찾았어요. ${r.slice(5)} 순찰대나 직원에게 길을 물어보세요.`, true); return; }
-      ps.idx++; ps.lap = 0; savePlan(ps); continue;
-    }
-    if (r === true && skipped.length) speak(`${skipped.join(', ')}는 오늘 닫혀 있거나 갈 수 없어서 건너뛰었어요.`);
+    const kind = kindOf(it), r = startStep(kind, it);
+    if (r === true) { if (skipped.length) speak(`${skipped.join(', ')}는 오늘 닫혀 있거나 갈 수 없어서 건너뛰었어요.`); return; }
+    if (SKIPPABLE.test(r.code) && kind !== 'home') { skipped.push(it.t); ps.idx++; ps.lap = 0; savePlan(ps); continue; }
+    failStop(it, r);
     return;
   }
 }
@@ -662,7 +704,7 @@ function offerChoice(o) {
   if (KEYS()) NATIVE.listenKeys(true);
   const up = o.upLabel || '한 번 더', after = o.def === 'again' ? up : o.def === 'next' ? o.nextLabel : null;
   const how = KEYS() ? `볼륨 올림, ${up}. 볼륨 내림, ${o.nextLabel}.` : `화면에서 ${up} 또는 ${o.nextLabel}를 고를 수 있어요.`;
-  speak(`${o.text} ${how} ${after ? `15초 뒤에는 ${after}로 진행해요.` : '15초 안에 고르지 않으면 그대로 둘게요.'}`, true);
+  speak(`${o.text} ${how} ${after ? `15초 뒤에는 ${after}${ro(after)} 진행해요.` : '15초 안에 고르지 않으면 그대로 둘게요.'}`, true);
   choice.timer = setTimeout(() => resolveChoice(0), 15500);
   renderChoice();
 }
@@ -690,7 +732,10 @@ function renderChoice() {
   if (NATIVE) NATIVE.status(`볼륨↑ ${up} · 볼륨↓ ${choice.nextLabel} (${secs}초)`);
 }
 window.__volKey = dir => { if (choice) resolveChoice(dir); };
-const pastHomeBy = () => { const [h, m] = PLAN().homeBy.split(':').map(Number); const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
+const pastHomeBy = () => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(PLAN().homeBy || '15:00')) || [0, 15, 0];
+  const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= +m[1] * 60 + +m[2];
+};
 
 // Runs once per arrival, from a timer or the next GPS fix (timers are slow with the screen off).
 function fireArrive() { if (cur && cur.arrived && !cur.arriveDone) { cur.arriveDone = true; onArrive(); if (Date.now() - lastStatusTry > 3 * 60000) refreshStatus(false); } }
@@ -718,7 +763,7 @@ function onArrive() {
   }
   if (kind === 'free') {
     offerChoice({ text: '한 바퀴 끝났어요.', def: 'again', nextLabel: '계획으로 돌아가기',
-      again: () => startGuide('free', item), next: () => startPlanCurrent() });
+      again: () => guideFree(item), next: () => startPlanCurrent() });
     return;
   }
   // plan lap
@@ -727,7 +772,7 @@ function onArrive() {
   if (!demo && pastHomeBy() && !ps.homeAsked) {
     ps.homeAsked = true; savePlan(ps);
     offerChoice({ text: `도착했어요. ${PLAN().homeBy}이 지났고 리프트는 4시에 닫혀요.`, def: 'next', nextLabel: '하산',
-      again: () => guidePlan(item), next: () => startGuide('home', { home: true, t: '하산' }) });
+      again: () => guidePlan(item), next: () => { const r = startStep('home', { home: true, t: '하산' }); if (r !== true) failStop({ home: true }, r); } });
     return;
   }
   if (isTransfer(item)) { advancePlan(); return; }        // a "go to the next lift" step: just carry on
@@ -743,11 +788,13 @@ function onArrive() {
 
 function reroute() {
   cur.lastReroute = Date.now();
-  const n = me && R.nearestNode(graph, me, 300);
+  const n = me && nearestRideable(me, 300);
+  if (n && n.key === cur.lastRerouteKey) return;            // same place as last time: nothing new to say
+  if (n) cur.lastRerouteKey = n.key;
   const rr = n && PL.rerouteFrom(graph, cur.res, n.key, cur.tracker.along, maxDiff);
   const quiet = Date.now() - (cur.lastRerouteSpeech || 0) < 40000;
   if (!rr) { if (!quiet) { cur.lastRerouteSpeech = Date.now(); speak('경로를 벗어났어요. 가까운 코스로 돌아가 주세요.', true); } return; }
-  cur.res = rr; cur.tracker = new N.Tracker(rr.guide); drawRoute(rr.guide); cur._man = null; cur.offSince = 0;
+  applyRoute(rr);
   const first = rr.guide.maneuvers[0];
   if (!quiet || rr.harder) {
     cur.lastRerouteSpeech = Date.now();
@@ -793,6 +840,7 @@ function renderNav() {
 
 // ---------- GPS ----------
 function onFix(p, acc, speed, head) {
+  if (acc > 100) { if (!me) drawMe(p, acc, null); return; }   // coarse network fix: not good enough to navigate
   me = p; meAcc = acc || 30; lastFixT = Date.now(); meSpeed = speed || 0; meHeading = head;
   track.push([p[0], p[1], Date.now()]); if (track.length > 40) track.shift();
   if (Date.now() - lastStatusTry > 10 * 60000) { lastStatusTry = Date.now(); refreshStatus(false); }
@@ -807,11 +855,22 @@ function onFix(p, acc, speed, head) {
   if (lift && onUnplannedLift(lift)) return;
   const o = cur.tracker.update(p, meAcc, meSpeed);
   drawMe(p, meAcc, o.bearing);
+  if (o.approach) {   // still on the way to where the route starts
+    $('banner').hidden = false;
+    $('bArrow').innerHTML = arrowSvg('#ffb703', '#fff'); $('bArrow').firstChild.style.transform = 'rotate(0deg)';
+    $('bDist').textContent = km(Math.round(o.dist / 10) * 10);
+    $('bText').textContent = `출발 지점으로 가세요 · ${o.next ? o.next.text : ''}`;
+    $('bWarn').textContent = '';
+    camera(p, o.bearing);
+    if (Date.now() - cur.startedAt > 60000 && Date.now() - cur.lastReroute > 30000 && o.dist > 80) reroute();
+    return;
+  }
   if (o.offRoute && !cur.arrived) {
     renderBanner(o);
     cur.offSince = cur.offSince || Date.now();
-    // wait a few seconds (and don't reroute while going up some lift: that is handled above)
-    if (Date.now() - cur.offSince > 5000 && Date.now() - cur.lastReroute > 12000 && !liftRide(4, 3000, 12)) reroute();
+    // on a lift a GPS jump is not a reason to re-plan: wait much longer there
+    const onLift = o.step && (o.step.kind === 'lift' || o.step.kind === 'liftdown');
+    if (Date.now() - cur.offSince > (onLift ? 45000 : 5000) && Date.now() - cur.lastReroute > 12000 && !liftRide(4, 3000, 12)) reroute();
     return;
   }
   cur.offSince = 0;
@@ -843,9 +902,12 @@ if (NATIVE) {
 // ---------- demo (simulated ride along the route) ----------
 demo = null;
 function makeDemo() {
-  const d = { on: true, guide: null, along: 0, timer: null };
+  const d = { on: true, guide: null, along: 0, timer: null, saved: { id: planId, st: store.get('plan' + planId) } };
   d.reset = g => { d.guide = g; d.along = 0; };
-  d.stop = () => { d.on = false; clearInterval(d.timer); if (NATIVE && NATIVE.stopTicker) NATIVE.stopTicker(); window.__tick = null; demo = null; $('demoBtn').textContent = '모의 주행 (현재 계획)'; };
+  d.stop = () => {
+    if (!d.on) return;
+    store.set('plan' + d.saved.id, d.saved.st);   // the preview must not change today's real progress
+    d.on = false; clearInterval(d.timer); if (NATIVE && NATIVE.stopTicker) NATIVE.stopTicker(); window.__tick = null; demo = null; $('demoBtn').textContent = '모의 주행 (현재 계획)'; };
   const step = () => {
     if (choice && Date.now() > choice.deadline) { resolveChoice(0); return; }
     if (choice) { renderChoice(); return; }
@@ -864,7 +926,7 @@ function makeDemo() {
 // ---------- buttons ----------
 $('startBtn').onclick = () => startPlanCurrent();
 $('freeBtn').onclick = () => { const n = $('freeLift').value; if (n) startGuide('free', { t: n + ' 한 바퀴', ride: n, to: { lift: n } }); };
-$('againBtn').onclick = () => { if (choice) { resolveChoice(1); return; } if (!cur) return; if (cur.kind === 'plan') guidePlan(cur.item); else startGuide(cur.kind, cur.item); };
+$('againBtn').onclick = () => { if (choice) { resolveChoice(1); return; } if (!cur) return; if (cur.kind === 'plan') guidePlan(cur.item); else if (cur.kind === 'free') guideFree(cur.item); else startStep(cur.kind, cur.item); };
 $('nextBtn').onclick = () => {
   if (choice) { resolveChoice(-1); return; }
   if (!cur) return;
@@ -884,10 +946,10 @@ $('fOut').onclick = () => { map.setZoom(map.getZoom() - 1); if (follow && cur) c
 map.on('dragstart', () => { if (follow && !cur) setFollow(false); });
 $('fPark').onclick = () => {
   if (!me) { toast('위치를 잡은 뒤 다시 눌러주세요.'); return; }
-  parking = me.slice(); store.set('parking', parking); if (data) drawBase(); renderReady();
+  store.set('parking2', { coord: me.slice(), date: isoToday() }); if (data) drawBase(); renderReady();
   toast('지금 위치를 주차 위치로 저장했어요.');
 };
-$('clearParkBtn').onclick = () => { parking = null; store.set('parking', null); if (data) drawBase(); renderReady(); };
+$('clearParkBtn').onclick = () => { store.set('parking2', null); if (data) drawBase(); renderReady(); };
 $('resetBtn').onclick = () => { savePlan({ date: today(), idx: 0, lap: 0, mealDone: false }); renderPlan(); };
 $('voiceBtn').onclick = () => {
   if (NATIVE && NATIVE.ttsState() === 'missing') { toast('한국어 음성을 설치한 뒤 다시 눌러주세요.'); NATIVE.installVoice(); return; }
@@ -942,13 +1004,13 @@ function openHome() {
       <ul class="note">${s.lifts.length ? `<li>탈 리프트: ${esc(s.lifts.map(n => n + (liftHours(n) ? ` (운영 ${liftHours(n)})` : '')).join(' → '))}</li>` : ''}${s.downs.length ? `<li>타고 내려가기: ${esc(s.downs.join(', '))}</li>` : ''}${s.runs.length ? `<li>코스: ${esc(s.runs.join(' → '))}</li>` : ''}</ul>
       <p class="note">${esc(SKI_PLANS.LIFT_HOURS)}. 계획상 ${esc(PLAN().homeBy)}부터 하산 권장.</p>
       ${late ? '<p class="warn">도착이 리프트 마감 직전이에요. 바로 출발하세요.</p>' : ''}
-      ${parking ? '' : `<p class="note">저장된 주차 위치가 없어서 ${esc(PLAN().base.label)}로 안내해요.</p>`}`;
+      ${todayParking() ? '' : `<p class="note">오늘 저장한 주차 위치가 없어서 ${esc(PLAN().base.label)}로 안내해요.</p>`}`;
   }
   $('homeBody').innerHTML = html; $('homeGo').disabled = !!res.error;
   show('home');
 }
 $('homeBtn').onclick = openHome; $('navHomeBtn').onclick = openHome; $('eatHome').onclick = openHome;
-$('homeGo').onclick = () => startGuide('home', { home: true, t: '하산' });
+$('homeGo').onclick = () => { const r = startStep('home', { home: true, t: '하산' }); if (r !== true) failStop({ home: true }, r); };
 $('eatDone').onclick = () => { show('plan'); startPlanCurrent(); };
 
 // ---------- data ----------
@@ -971,10 +1033,30 @@ function checkRouteStillOpen() {
   const run = ahead.find(st => st.kind === 'run' && st.name && shut.has(R.baseKey(st.name)));
   if (!lift && !run) return;
   speak(`${lift ? lift.name + ' 리프트' : run.name + ' 코스'}가 방금 닫혔어요. 다른 길로 안내할게요.`, true);
+  // 1) carry on from here to the places still ahead (don't re-ride what is already done)
+  const n = me && nearestRideable(me, 300);
+  const rr = n && PL.rerouteFrom(graph, cur.res, n.key, cur.tracker.along, maxDiff);
+  if (rr) { applyRoute(rr); return; }
+  // 2) start this step again from here, or skip it
   const { kind, item } = cur;
-  const r = startGuide(kind, item, { allowHarder: true });
+  if (kind === 'plan') { guidePlan(item, { allowHarder: true }); return; }
+  const r = startStep(kind, item, { allowHarder: true });
   if (r === true) return;
-  if (kind === 'plan') { const ps = planState(); ps.idx++; ps.lap = 0; savePlan(ps); startPlanCurrent(); }
+  if (kind === 'meal') { const ps = planState(); ps.mealDone = true; if (PLAN().items[ps.idx] && PLAN().items[ps.idx].meal) { ps.idx++; ps.lap = 0; } savePlan(ps); speak('점심 장소로 가는 길이 막혀서 다음 단계로 갈게요.', true); startPlanCurrent(); return; }
+  failStop(item, r);
+}
+function applyRoute(rr) {
+  cur.res = rr; cur.tracker = new N.Tracker(rr.guide); drawRoute(rr.guide); cur._man = null; cur.offSince = 0;
+}
+// Nearest graph node we can actually ride from (a run within the difficulty limit, a lift, or a connector).
+function nearestRideable(p, radius) {
+  let best = null, bd = radius || 300;
+  for (const [k, q] of graph.pos) {
+    const d = R.dist(p, q); if (d >= bd) continue;
+    const ok = (graph.adj.get(k) || []).some(e => (e.kind === 'run' && e.diff <= maxDiff) || e.kind === 'lift' || e.kind === 'walk');
+    if (ok) { bd = d; best = k; }
+  }
+  return best ? { key: best, d: bd } : R.nearestNode(graph, p, radius);
 }
 function load(raw, meta, fitIt) {
   const d = R.parse(raw);
@@ -1025,6 +1107,7 @@ let lastStatusTry = 0;
 async function refreshPlans(showMsg) {
   let j = null;
   try { j = await getJSON(REMOTE + 'data/plan.json'); } catch (e) {}
+  if (j && !validPlans(j)) { if (showMsg) toast('받은 계획 파일에 오류가 있어서 이전 계획을 계속 써요.'); return; }
   if (j && (!planInfo.version || j.version !== planInfo.version || planInfo.src !== '온라인')) {
     if (usePlans(j, '온라인')) { if (!cur) renderPlan(); if (showMsg) toast(`오늘 계획을 받았어요 (${j.version || ''})`); return; }
   }

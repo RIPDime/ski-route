@@ -18,6 +18,8 @@ final class Chooser {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static MediaSession session;
     private static long last = 0;
+    // never hold the volume keys longer than this, even if the page forgets to release them
+    private static final Runnable SAFETY_STOP = Chooser::stop;
 
     private Chooser() {}
 
@@ -38,18 +40,18 @@ final class Chooser {
         session.setCallback(new MediaSession.Callback() {
             @Override public void onSkipToNext() { fire(-1); }
             @Override public void onSkipToPrevious() { fire(1); }
-            @Override public void onPlay() { fire(1); }
-            @Override public void onPause() { fire(1); }
         }, main);
         session.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-                        | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+                .setActions(PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(PlaybackState.STATE_PLAYING, 0, 1f)
                 .build());
         session.setActive(true);
+        main.removeCallbacks(SAFETY_STOP);
+        main.postDelayed(SAFETY_STOP, 20000);
     }
 
     private static void stop() {
+        main.removeCallbacks(SAFETY_STOP);
         if (session == null) return;
         try {
             session.setActive(false);
