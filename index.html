@@ -162,6 +162,7 @@ progress{width:100%;height:10px}
       <button class="btn dark" id="pocketBtn">주머니</button>
       <button class="btn" id="stopBtn">종료</button>
     </div>
+    <p class="note" id="navHint" hidden>화면을 꺼도 음성 안내가 계속돼요. 다음 안내는 잠금화면 알림에도 보여요.</p>
     <details><summary>경로 전체 보기</summary><p class="note" id="navInfo"></p><ol class="steps" id="navSteps"></ol></details>
   </div>
 
@@ -199,6 +200,8 @@ progress{width:100%;height:10px}
 <script>
 {
 const R = SkiRoute, N = SkiNav, PL = SkiPlanner, PLANS = SKI_PLANS.PLANS, DINING = SKI_PLANS.DINING;
+const NATIVE = window.SkiNative || null;                 // running inside the Android app
+const REMOTE = NATIVE ? 'https://ripdime.github.io/ski-route/' : '';
 const HEAVENLY = '38.900,-119.985,38.985,-119.860';
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
@@ -364,11 +367,13 @@ function drawMe(p, acc, head) {
 // ---------- voice & feedback ----------
 let voice = null;
 function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /^ko/i.test(v.lang)) || null; renderReady(); }
-if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+if (!NATIVE && 'speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function speak(t, urgent) {
   toast(t);
   t = t.replace(/\s*→\s*/g, ', ').replace(/\s*·\s*/g, ', ');
-  if (muted || !('speechSynthesis' in window)) return;
+  if (muted) return;
+  if (NATIVE) { NATIVE.speak(t, !!urgent); return; }
+  if (!('speechSynthesis' in window)) return;
   if (urgent) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = 1.05;
   speechSynthesis.speak(u);
@@ -378,9 +383,11 @@ function toast(t) {
   const el = $('toast');
   if (cur && !$('subbar').hidden) { el.style.top = ($('subbar').offsetTop + $('subbar').offsetHeight + 6) + 'px'; el.style.bottom = 'auto'; }
   else { el.style.top = 'auto'; el.style.bottom = '12px'; } el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4000); }
-const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const buzz = p => { try { if (NATIVE) NATIVE.vibrate(p.join(',')); else if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+const hush = () => { try { if (NATIVE) NATIVE.stopSpeaking(); else speechSynthesis.cancel(); } catch (e) {} };
 let wakeLock = null;
 async function keepAwake(on) {
+  if (NATIVE) return;                                   // the app's foreground service handles this
   try {
     if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
@@ -400,15 +407,16 @@ document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(cur
 
 function renderReady() {
   const el = $('ready'); if (!el) return;
-  const t = store.get('tiles');
+  const t = store.get('tiles'), tts = NATIVE ? NATIVE.ttsState() : null;
   const chips = [
     [!!data, data ? `코스 데이터 ✓` : '코스 데이터 없음'],
-    [!!(t && t.count), t && t.count ? `오프라인 지도 ✓` : '오프라인 지도 저장 안 됨'],
-    [!!voice, voice ? '한국어 음성 ✓' : '한국어 음성 확인 필요'],
+    NATIVE ? [true, '오프라인 지도 ✓ (앱에 포함)'] : [!!(t && t.count), t && t.count ? `오프라인 지도 ✓` : '오프라인 지도 저장 안 됨'],
+    NATIVE ? [tts === 'ok', tts === 'ok' ? '한국어 음성 ✓' : tts === 'missing' ? '한국어 음성 설치 필요' : '음성 준비 중'] : [!!voice, voice ? '한국어 음성 ✓' : '한국어 음성 확인 필요'],
     [!!parking, parking ? '주차 위치 ✓' : '주차 위치 저장 전'],
     [statusFresh(), status && status.fetched ? `리프트 상태 ${isoTime(status.fetched)}` : '리프트 상태 없음']
   ];
-  el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터/.test(t) ? 'bad' : '')}">${esc(t)}</span>`).join('');
+  if (NATIVE && !NATIVE.batteryUnrestricted()) chips.push([false, '배터리 사용: 제한 없음 권장 ›']);
+  el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터|설치/.test(t) ? 'bad' : '')}"${/배터리/.test(t) ? ' data-battery role="button" tabindex="0"' : ''}>${esc(t)}</span>`).join('');
 }
 function itemSub(it) {
   if (it.meal) { const d = DINING.find(x => x.key === it.meal); return d ? d.desc : ''; }
@@ -477,6 +485,7 @@ function startGuide(kind, item, extraCtx) {
   cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false };
   drawRoute(res.guide);
   show('nav'); renderNav(); keepAwake(true);
+  if (NATIVE) NATIVE.startGuidance(kind === 'home' ? '하산 안내' : kind === 'meal' ? '점심 · ' + res.end.label : item.t);
   setFollow(true); if (map.getZoom() < 16) map.setZoom(16, { animate: false });
   const p = demo ? res.guide.pts[0] : me;
   if (p) camera(p, res.guide.bearingAt(0, 60)); else fit(L.latLngBounds(res.guide.pts));
@@ -486,6 +495,7 @@ function startGuide(kind, item, extraCtx) {
   return true;
 }
 function stopGuide() {
+  if (NATIVE) NATIVE.stopGuidance();
   cur = null; routeLayer.clearLayers(); manLayer.clearLayers();
   $('banner').hidden = true; $('subbar').hidden = true;
   keepAwake(false); setFollow(false); if (demo) demo.stop();
@@ -521,6 +531,7 @@ function onArrive() {
     const d = res.dining;
     cur = null; routeLayer.clearLayers(); manLayer.clearLayers(); $('banner').hidden = true; $('subbar').hidden = true;
     keepAwake(false); setFollow(false); if (demo) demo.stop();
+    if (NATIVE) NATIVE.stopGuidance();
     $('eatTitle').textContent = `${res.end.label} 도착 · 식사 중`;
     $('eatNote').textContent = d && d.hours ? `영업 ${PL.fmtH(d.hours[0])}–${PL.fmtH(d.hours[1])} (공식 사이트 기준). 다음: ${(PLAN().items[ps.idx] || {}).t || '하산'}` : '';
     show('eat');
@@ -570,6 +581,7 @@ function renderBanner(o) {
   const g0 = cur && cur.tracker.g, eta = new Date(Date.now() + (cur ? cur.res.minutes * 60000 * ((o.remaining || 0) / ((g0 && g0.total) || 1)) : 0));
   sb.textContent = `${cur ? cur.res.end.label : ''} · 남은 ${km(o.remaining || 0)} · 도착 약 ${hhmm(eta)}${o.offRoute ? ' · 경로 이탈' : ''}`;
   sb.hidden = false;
+  if (NATIVE) { const note = `${$('bDist').textContent} · ${m.text}`; if (note !== renderBanner.last) { renderBanner.last = note; NATIVE.status(note); } }
   sb.style.top = ($('banner').offsetTop + $('banner').offsetHeight + 6) + 'px';
 }
 function renderNav() {
@@ -603,7 +615,9 @@ function onFix(p, acc, speed, head) {
   if (o.buzz) buzz(o.buzz);
   if (o.arrived && !cur.arrived) { cur.arrived = true; setTimeout(onArrive, 1500); }
 }
-if ('geolocation' in navigator) {
+if (NATIVE) {
+  window.__nativeFix = (lat, lon, acc, spd, brg) => { if (demo && demo.on) return; onFix([lat, lon], acc, spd >= 0 ? spd : 0, brg >= 0 ? brg : null); };
+} else if ('geolocation' in navigator) {
   navigator.geolocation.watchPosition(pos => {
     if (demo && demo.on) return;
     const c = pos.coords;
@@ -637,8 +651,8 @@ $('nextBtn').onclick = () => {
   if (cur.kind === 'home') { startPlanCurrent(); return; }
   const ps = planState(); ps.lap = 0; savePlan(ps); advancePlan();
 };
-$('stopBtn').onclick = () => { speechSynthesis && speechSynthesis.cancel(); stopGuide(); };
-$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '음성 꺼짐' : '음성 켜짐'; $('muteBtn').setAttribute('aria-pressed', muted); if (muted) speechSynthesis.cancel(); };
+$('stopBtn').onclick = () => { hush(); stopGuide(); };
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '음성 꺼짐' : '음성 켜짐'; $('muteBtn').setAttribute('aria-pressed', muted); if (muted) hush(); };
 $('fFollow').onclick = () => {
   if (follow) { setFollow(false); return; }
   if (!me && !cur) { toast('아직 위치를 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.'); return; }
@@ -656,7 +670,9 @@ $('fPark').onclick = () => {
 $('clearParkBtn').onclick = () => { parking = null; store.set('parking', null); if (data) drawBase(); renderReady(); };
 $('resetBtn').onclick = () => { savePlan({ date: today(), idx: 0, lap: 0, mealDone: false }); renderPlan(); };
 $('voiceBtn').onclick = () => {
+  if (NATIVE && NATIVE.ttsState() === 'missing') { toast('한국어 음성을 설치한 뒤 다시 눌러주세요.'); NATIVE.installVoice(); return; }
   speak('음성 안내 테스트. 200미터 앞, 갈림길에서 왼쪽 길, 리지 런. 오른쪽은 상급 코스.', true);
+  if (NATIVE) return;
   toast(voice ? `음성: ${voice.name}` : '한국어 음성이 없어요. 휴대폰 설정에서 Google 음성 엔진의 한국어를 설치하세요.');
 };
 $('demoBtn').onclick = () => {
@@ -737,7 +753,9 @@ function load(raw, meta, fitIt) {
 }
 async function refreshData(force) {
   try {
-    const raw = await getJSON('data/osm.json'), meta = { fetched: raw.fetched || new Date().toISOString() }, old = store.get('meta');
+    let raw = null;
+    try { raw = await getJSON(REMOTE + 'data/osm.json'); } catch (e) { if (!NATIVE || data) throw e; raw = await getJSON('data/osm.json'); }
+    const meta = { fetched: raw.fetched || new Date().toISOString() }, old = store.get('meta');
     if (force || !data || !old || old.fetched !== meta.fetched) { if (load(raw, meta, !data)) { saveRaw(raw); if (force) toast('코스 데이터를 최신으로 받았어요.'); } }
   } catch (e) {
     if (!data && navigator.onLine) return overpass(HEAVENLY);
@@ -759,7 +777,7 @@ async function overpass(b) {
 }
 async function refreshStatus(showMsg) {
   let s = null;
-  try { s = await getJSON('data/status.json'); } catch (e) {}
+  try { s = await getJSON(REMOTE + 'data/status.json'); } catch (e) {}
   if (s && s.lifts && Object.keys(s.lifts).length) {
     status = s; store.set('status', s);
     if (data && !cur) rebuildGraph();
@@ -791,12 +809,18 @@ $('tilesBtn').onclick = async () => {
 };
 
 // ---------- boot ----------
+$('ready').addEventListener('click', e => { if (e.target.closest('[data-battery]')) NATIVE.openBatterySettings(); });
+if (NATIVE) {
+  $('tilesBtn').hidden = true; $('pocketBtn').hidden = true; $('navHint').hidden = false;
+  setTimeout(renderReady, 2500);
+  window.__nativeVisible = v => { if (v) renderReady(); };
+}
 sizeMap();
 renderPlan(); show('plan');
 savedRaw().then(raw => { if (raw && !data) load(raw, store.get('meta') || {}, true); })
   .then(() => refreshData(false)).then(() => refreshStatus(false));
 addEventListener('online', () => refreshStatus(false));
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__app = { get cur() { return cur; }, get graph() { return graph; }, onFix, startGuide, openMeal, openHome };
 }
 </script>
