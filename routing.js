@@ -71,6 +71,27 @@
   // opts.closed: Set of lift ids to leave out (closed today)
   // "Round-a-Bout" -> "roundabout", "49'er" -> "49er": for matching official trail names
   const runKey = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  // Official trail names split some runs ("Ridge Run Upper/Lower", "Olympic Down Hill Upper", "Cloud Nine").
+  const baseKey = name => runKey(String(name || '').replace(/\b(upper|lower|left|right)\b/ig, ' ')
+    .replace(/down\s+hill/ig, 'downhill').replace(/\bnine\b/ig, '9'));
+  // trails: {officialName: isOpen}. A map run is closed only if every official part of it is closed;
+  // if just some parts are closed it is "partly closed" (route allowed, rider warned).
+  function trailClosures(trails) {
+    const groups = new Map();
+    for (const [name, open] of Object.entries(trails || {})) {
+      if (typeof open !== 'boolean') continue;
+      const k = baseKey(name);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push({ name, open });
+    }
+    const closed = new Set(), partly = new Map();
+    for (const [k, parts] of groups) {
+      const shut = parts.filter(p => !p.open);
+      if (!shut.length) continue;
+      if (shut.length === parts.length) closed.add(k); else partly.set(k, shut.map(p => p.name));
+    }
+    return { closed, partly };
+  }
 
   // opts.closed: lift ids closed today; opts.closedRuns: Set of runKey(name) for closed trails
   function build(data, opts) {
@@ -85,7 +106,7 @@
     const runNodes = [];              // [key, wayId, isEnd]
     for (const r of data.runs) {
       if (r.area) continue;
-      if (r.name && closedRuns.has(runKey(r.name))) continue;   // trail closed today
+      if (r.name && closedRuns.has(baseKey(r.name))) continue;   // trail closed today
       r.nodes.forEach((n, i) => {
         const k = 'n' + n;
         pos.set(k, r.coords[i]);
@@ -225,7 +246,7 @@
     return out;
   }
 
-  const api = { parse, build, route, routeChain, nearestNode, findLift, norm, runKey, dist, DIFF, DOWNLOAD_TYPES };
+  const api = { parse, build, route, routeChain, nearestNode, findLift, norm, runKey, baseKey, trailClosures, dist, DIFF, DOWNLOAD_TYPES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SkiRoute = api;
 })(this);

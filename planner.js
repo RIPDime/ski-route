@@ -47,7 +47,11 @@
     }
     // the point of this step is a particular run; if all of them are closed today, skip the step
     if (item.prefer && item.prefer.length && ctx.closedRuns && ctx.closedRuns.size) {
-      const shut = p => { const k = R.runKey(p); for (const c of ctx.closedRuns) if (c === k || c.startsWith(k)) return true; return false; };
+      // a preferred name ("skyline") covers the map runs it names ("Skyline Trail"); closed only if all of those are
+      const shut = p => {
+        const k = R.baseKey(p), runs = (data.runs || []).filter(r => r.name && R.baseKey(r.name).startsWith(k));
+        return runs.length > 0 && runs.every(r => ctx.closedRuns.has(R.baseKey(r.name)));
+      };
       if (item.prefer.every(shut)) return { error: `${item.prefer.join(', ')} 코스가 오늘 닫혀 있어요.`, closed: true, code: 'closed' };
     }
     let end = null, endKind = null;
@@ -58,7 +62,8 @@
       end = parkTarget(g, ctx.plan, ctx.parking); endKind = 'park';
     } else if (item.to && item.to.lift) {
       const le = R.findLift(g, item.to.lift);
-      if (le) { end = { key: le.bot, coord: g.pos.get(le.bot), label: `${le.lift.name} 타는 곳` }; if (le.closed) out.toClosed = le.lift.name; }
+      if (le && le.closed) return { error: `${le.lift.name}가 오늘 운휴예요.`, closed: true, code: 'closed' };
+      if (le) end = { key: le.bot, coord: g.pos.get(le.bot), label: `${le.lift.name} 타는 곳` };
       endKind = 'lift';
     } else if (ride) {
       end = { key: ride.top, coord: g.pos.get(ride.top), label: `${ride.lift.name} 정상` }; endKind = 'top';
