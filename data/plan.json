@@ -1,0 +1,315 @@
+{
+ "version": "2026-12-21 03:00",
+ "note": "스노보드 중급 검수안. 아침마다 리프트·코스 상태에 맞춰 이 파일이 바뀔 수 있어요.",
+ "plans": [
+  {
+   "id": "d1",
+   "date": "2026-12-22",
+   "title": "12/22 · 캘리포니아",
+   "base": {
+    "label": "California Lodge 주차장",
+    "lift": "tram",
+    "end": "bot"
+   },
+   "homeBy": "14:45",
+   "note": "주차 예약 필요(ParkHeavenly.com). 강풍으로 트램·Sky가 닫히면 '강풍 대비'로 바꾸세요.",
+   "items": [
+    {
+     "id": "d1-1",
+     "t": "트램 → Patsy's → Powderbowl",
+     "ride": "tram",
+     "to": {
+      "lift": "powderbowl"
+     }
+    },
+    {
+     "id": "d1-2",
+     "t": "Powderbowl → Maggie's → Sky Express로",
+     "ride": "powderbowl",
+     "to": {
+      "lift": "sky"
+     }
+    },
+    {
+     "id": "d1-3",
+     "t": "Sky Express → Ridge Run (호수 뷰)",
+     "ride": "sky",
+     "to": {
+      "lift": "sky"
+     },
+     "prefer": [
+      "ridge run"
+     ],
+     "repeat": 2
+    },
+    {
+     "id": "d1-4",
+     "t": "Canyon Express → High Five",
+     "ride": "canyon",
+     "to": {
+      "lift": "canyon"
+     },
+     "prefer": [
+      "high five"
+     ]
+    },
+    {
+     "id": "d1-5",
+     "t": "Sky → Skyline Trail → Dipper (평지, 속도 유지)",
+     "ride": "sky",
+     "to": {
+      "lift": "dipper"
+     },
+     "prefer": [
+      "skyline",
+      "orion"
+     ]
+    },
+    {
+     "id": "d1-6",
+     "t": "Dipper → California Trail → Sky (평지, 속도 유지)",
+     "ride": "dipper",
+     "to": {
+      "lift": "sky"
+     },
+     "prefer": [
+      "california trail"
+     ]
+    },
+    {
+     "id": "d1-7",
+     "t": "점심 · Sky → Ridge Run → Lakeview Lodge",
+     "ride": "sky",
+     "meal": "lakeview",
+     "prefer": [
+      "ridge run"
+     ]
+    },
+    {
+     "id": "d1-8",
+     "t": "오후 Powderbowl 루프",
+     "ride": "powderbowl",
+     "to": {
+      "lift": "powderbowl"
+     },
+     "repeat": 2
+    },
+    {
+     "id": "d1-9",
+     "t": "하산 · California Lodge",
+     "home": true
+    }
+   ],
+   "short": "12/22 캘리"
+  },
+  {
+   "id": "d2",
+   "date": "2026-12-23",
+   "title": "12/23 · 네바다",
+   "base": {
+    "label": "Stagecoach Lodge 주차장",
+    "lift": "stagecoach",
+    "end": "bot"
+   },
+   "homeBy": "14:30",
+   "note": "Stagecoach 주차는 무료지만 자리가 적어요. 8:30 전 도착 권장.",
+   "items": [
+    {
+     "id": "d2-1",
+     "t": "Stagecoach → Pepi's → Olympic (Pepi's 속도 유지)",
+     "ride": "stagecoach",
+     "to": {
+      "lift": "olympic"
+     }
+    },
+    {
+     "id": "d2-2",
+     "t": "Olympic → Cloud 9 → Olympic Downhill",
+     "ride": "olympic",
+     "to": {
+      "lift": "olympic"
+     },
+     "prefer": [
+      "cloud 9"
+     ]
+    },
+    {
+     "id": "d2-3",
+     "t": "Olympic → Comet으로",
+     "ride": "olympic",
+     "to": {
+      "lift": "comet"
+     }
+    },
+    {
+     "id": "d2-4",
+     "t": "Comet 루프",
+     "ride": "comet",
+     "to": {
+      "lift": "comet"
+     },
+     "prefer": [
+      "comet"
+     ]
+    },
+    {
+     "id": "d2-5",
+     "t": "Comet → Aries → Dipper로",
+     "ride": "comet",
+     "to": {
+      "lift": "dipper"
+     },
+     "prefer": [
+      "aries"
+     ]
+    },
+    {
+     "id": "d2-6",
+     "t": "Dipper → Orion",
+     "ride": "dipper",
+     "to": {
+      "lift": "dipper"
+     },
+     "prefer": [
+      "orion"
+     ]
+    },
+    {
+     "id": "d2-7",
+     "t": "Dipper → Big Dipper",
+     "ride": "dipper",
+     "to": {
+      "lift": "dipper"
+     },
+     "prefer": [
+      "big dipper"
+     ],
+     "repeat": 2
+    },
+    {
+     "id": "d2-8",
+     "t": "점심 · East Peak Lodge",
+     "meal": "eastpeak"
+    },
+    {
+     "id": "d2-9",
+     "t": "Comet → Crossover → Olympic (평지, 속도 유지)",
+     "ride": "comet",
+     "to": {
+      "lift": "olympic"
+     },
+     "prefer": [
+      "crossover"
+     ]
+    },
+    {
+     "id": "d2-10",
+     "t": "Olympic → Cloud 9 → Olympic Downhill",
+     "ride": "olympic",
+     "to": {
+      "lift": "olympic"
+     },
+     "prefer": [
+      "cloud 9"
+     ]
+    },
+    {
+     "id": "d2-11",
+     "t": "하산 · Olympic Downhill → Stagecoach",
+     "home": true,
+     "ride": "olympic",
+     "prefer": [
+      "olympic downhill"
+     ]
+    }
+   ],
+   "short": "12/23 네바다"
+  },
+  {
+   "id": "wind",
+   "title": "강풍 대비 · 네바다 낮은 리프트",
+   "base": {
+    "label": "Stagecoach Lodge 주차장",
+    "lift": "stagecoach",
+    "end": "bot"
+   },
+   "homeBy": "14:30",
+   "note": "바람으로 트램·Sky·Dipper가 닫힐 때용. 고도가 낮은 Stagecoach·Olympic·Comet 위주예요.",
+   "items": [
+    {
+     "id": "w-1",
+     "t": "Stagecoach → Pepi's → Olympic",
+     "ride": "stagecoach",
+     "to": {
+      "lift": "olympic"
+     }
+    },
+    {
+     "id": "w-2",
+     "t": "Olympic → Cloud 9 → Olympic Downhill",
+     "ride": "olympic",
+     "to": {
+      "lift": "olympic"
+     },
+     "prefer": [
+      "cloud 9"
+     ],
+     "repeat": 2
+    },
+    {
+     "id": "w-3",
+     "t": "Olympic → Comet으로",
+     "ride": "olympic",
+     "to": {
+      "lift": "comet"
+     }
+    },
+    {
+     "id": "w-4",
+     "t": "Comet 루프",
+     "ride": "comet",
+     "to": {
+      "lift": "comet"
+     },
+     "prefer": [
+      "comet"
+     ],
+     "repeat": 2
+    },
+    {
+     "id": "w-5",
+     "t": "점심 · East Peak Lodge",
+     "meal": "eastpeak"
+    },
+    {
+     "id": "w-6",
+     "t": "Comet → Crossover → Olympic",
+     "ride": "comet",
+     "to": {
+      "lift": "olympic"
+     },
+     "prefer": [
+      "crossover"
+     ]
+    },
+    {
+     "id": "w-7",
+     "t": "Stagecoach 루프",
+     "ride": "stagecoach",
+     "to": {
+      "lift": "stagecoach"
+     },
+     "prefer": [
+      "stagecoach"
+     ]
+    },
+    {
+     "id": "w-8",
+     "t": "하산 · Stagecoach Lodge",
+     "home": true
+    }
+   ],
+   "short": "강풍 대비"
+  }
+ ]
+}

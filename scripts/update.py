@@ -65,7 +65,21 @@ def official_status():
         raise ValueError("TerrainStatusFeed not in page")
     start = html.find("{", i)
     feed, _ = json.JSONDecoder().raw_decode(html[start:])
-    lifts, hours = {}, {}
+    lifts, hours, trails = {}, {}, {}
+
+    def walk(o, key=""):
+        # trails sit somewhere below the feed (e.g. GroomingAreas -> Trails); collect {Name: IsOpen}
+        if isinstance(o, dict):
+            if key != "Lifts" and isinstance(o.get("Name"), str) and isinstance(o.get("IsOpen"), bool):
+                trails[o["Name"].strip()] = o["IsOpen"]
+            for k, v in o.items():
+                if k != "Lifts":
+                    walk(v, k)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v, key)
+
+    walk(feed)
     for l in feed.get("Lifts") or []:
         name = l.get("Name")
         if not name:
@@ -78,15 +92,16 @@ def official_status():
             hours[name] = f"{o or '?'}-{c or '?'}"
     if not lifts:
         raise ValueError("no lifts in TerrainStatusFeed")
-    return lifts, hours
+    return lifts, hours, trails, sorted(feed.keys())
 
 
 def update_status():
     prev = load("data/status.json") or {}
     try:
-        lifts, hours = official_status()
-        save("data/status.json", {"fetched": NOW, "source": "skiheavenly.com", "lifts": lifts, "hours": hours})
-        print(f"status: {len(lifts)} lifts", lifts, hours)
+        lifts, hours, trails, keys = official_status()
+        save("data/status.json", {"fetched": NOW, "source": "skiheavenly.com", "lifts": lifts, "hours": hours,
+                                  "trails": trails, "feed_keys": keys})
+        print(f"status: {len(lifts)} lifts, {len(trails)} trails ({sum(trails.values())} open)", lifts, hours)
     except Exception as e:
         # If the site does not serve this request, the app just links to the official page.
         prev.update({"error": str(e), "error_at": NOW})

@@ -24,10 +24,16 @@
     if (n) return { key: n.key, coord, label: d.name, walk: n.d };
     return anchor ? { key: anchor.key, coord: anchor.coord, label: d.name } : null;
   }
+  // Saved parking spot first, then the plan's base (a lift end or a coordinate).
   function parkTarget(g, plan, parking) {
     if (parking) { const n = R.nearestNode(g, parking, 900); if (n) return { key: n.key, coord: parking, label: '주차 위치', walk: n.d }; }
-    const b = liftPoint(g, plan.base);
-    return b ? { key: b.key, coord: b.coord, label: plan.base.label } : null;
+    const base = (plan && plan.base) || {};
+    if (Array.isArray(base.coord) && base.coord.length === 2) {
+      const n = R.nearestNode(g, base.coord, 900);
+      if (n) return { key: n.key, coord: base.coord, label: base.label || '베이스', walk: n.d };
+    }
+    const b = liftPoint(g, base);
+    return b ? { key: b.key, coord: b.coord, label: base.label || '베이스' } : null;
   }
 
   // ctx: { startKey, maxDiff, parking, plan }
@@ -36,8 +42,13 @@
     let ride = null;
     if (item.ride) {
       ride = R.findLift(g, item.ride);
-      if (!ride) return { error: `데이터에서 '${item.ride}' 리프트를 찾지 못했어요.` };
-      if (ride.closed) return { error: `${ride.lift.name} 운휴라 건너뛰어요.`, closed: true };
+      if (!ride) return { error: `지도 데이터에서 '${item.ride}' 리프트를 찾지 못했어요.`, code: 'nodata' };
+      if (ride.closed) return { error: `${ride.lift.name}가 오늘 운휴예요.`, closed: true, code: 'closed' };
+    }
+    // the point of this step is a particular run; if all of them are closed today, skip the step
+    if (item.prefer && item.prefer.length && ctx.closedRuns && ctx.closedRuns.size) {
+      const shut = p => { const k = R.runKey(p); for (const c of ctx.closedRuns) if (c === k || c.startsWith(k)) return true; return false; };
+      if (item.prefer.every(shut)) return { error: `${item.prefer.join(', ')} 코스가 오늘 닫혀 있어요.`, closed: true, code: 'closed' };
     }
     let end = null, endKind = null;
     if (item.meal) {
@@ -52,11 +63,11 @@
     } else if (ride) {
       end = { key: ride.top, coord: g.pos.get(ride.top), label: `${ride.lift.name} 정상` }; endKind = 'top';
     }
-    if (!end) return { error: '도착지를 데이터에서 찾지 못했어요.' };
+    if (!end) return { error: '도착지를 지도 데이터에서 찾지 못했어요.', code: 'nodata' };
     const prefix = ctx.prefix && ctx.prefix.length ? ctx.prefix : null;   // e.g. finish the lift you are on first
     let start = prefix ? prefix[0] : ctx.startKey, note = '';
     if (!start) {
-      if (!ride) return { error: '현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.' };
+      if (!ride) return { error: '현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.', code: 'nogps' };
       start = ride.bot; note = 'GPS가 스키장 밖이라 리프트 타는 곳부터 안내해요.';
     }
     const keys = prefix ? prefix.slice() : [start];
@@ -67,7 +78,7 @@
     if (!r && download === 'never') r = R.routeChain(g, keys, ctx.maxDiff, item.prefer, false);
     let harder = false;
     if (!r && ctx.allowHarder && ctx.maxDiff < 3) { r = R.routeChain(g, keys, ctx.maxDiff + 1, item.prefer, true); harder = !!r; }
-    if (!r) return { error: `${COLOR[ctx.maxDiff] || ''} 코스 이하로 갈 수 있는 길을 못 찾았어요. 난이도를 한 단계 올려보세요.` };
+    if (!r) return { error: `${COLOR[ctx.maxDiff] || ''} 코스 이하로 갈 수 있는 길이 없어요(닫힌 코스·리프트 때문일 수 있어요).`, code: 'noroute' };
     const guide = N.buildGuide(g, r, { maxDiff: harder ? ctx.maxDiff + 1 : ctx.maxDiff, endLabel: end.label, startPos: g.pos.get(start) });
     return Object.assign(out, { r, guide, end, endKind, note, keys, download, minutes: r.minutes, harder });
   }

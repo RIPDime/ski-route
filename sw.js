@@ -1,10 +1,11 @@
-const CACHE = 'skinav-v3';
+const CACHE = 'skinav-v4';
 const LEAFLET = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 const SHELL = ['./', 'index.html', 'routing.js', 'nav.js', 'plans.js', 'planner.js', 'manifest.json', 'icon.svg'];
+const DATA = ['data/osm.json', 'data/status.json', 'data/plan.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
   await c.addAll(SHELL);
   for (const u of LEAFLET) { try { await c.add(new Request(u, { mode: 'cors' })); } catch (err) {} }
-  for (const u of ['data/osm.json', 'data/status.json']) { try { await c.add(u); } catch (err) {} }
+  for (const u of DATA) { try { await c.add(u); } catch (err) {} }
 }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('skinav-v') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

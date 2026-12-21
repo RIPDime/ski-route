@@ -1,42 +1,41 @@
-// Runs both day plans against the real data (as the app would) and writes data/check.txt.
+// Runs today's plan file (data/plan.json) against the real map and the latest lift/trail status,
+// like the app would, and writes a readable report to data/check.txt.
 const fs = require('fs');
 const R = require('../routing.js'), N = require('../nav.js'), PL = require('../planner.js'), P = require('../plans.js');
 const raw = JSON.parse(fs.readFileSync('data/osm.json', 'utf8'));
 let st = {}; try { st = JSON.parse(fs.readFileSync('data/status.json', 'utf8')); } catch (e) {}
-const data = R.parse(raw), g = R.build(data);
+let planFile = null; try { planFile = JSON.parse(fs.readFileSync('data/plan.json', 'utf8')); } catch (e) {}
+const plans = planFile && planFile.plans ? planFile.plans : Object.values(P.PLANS);
+const data = R.parse(raw);
+const norm = R.norm, same = (a, b) => { if (!a || !b) return false; if (a === b) return true; const x = a.split(' ')[0], y = b.split(' ')[0]; return x.startsWith(y) || y.startsWith(x); };
+const liftSt = l => { const n = norm(l.name); for (const [k, v] of Object.entries(st.lifts || {})) if (norm(k) === n) return v; for (const [k, v] of Object.entries(st.lifts || {})) if (same(norm(k), n)) return v; return null; };
+const closed = new Set(data.lifts.filter(l => l.name && liftSt(l) === 'closed').map(l => l.id));
+const closedRuns = new Set(Object.entries(st.trails || {}).filter(([, v]) => v === false).map(([k]) => R.runKey(k)));
+const g = R.build(data, { closed, closedRuns }), gAll = R.build(data);
 const out = [], p = (...a) => out.push(a.join(' '));
-p('OSM', raw.fetched, '| lifts', data.lifts.length, '| runs', data.runs.length, '| places', data.lodges.length, '| parking', data.parking.length);
-p('LIFTS:', data.lifts.map(l => `${l.name || '#' + l.id}(${l.type})`).join(', '));
-p('PLACES:', data.lodges.map(l => l.name).join(', '));
-p(`RUNS: named ${data.runs.filter(r => r.name).length}/${data.runs.length}, difficulty known ${data.runs.filter(r => r.diffKnown).length}/${data.runs.length}`);
-p('STATUS', st.fetched, st.error || '', JSON.stringify(st.lifts || {}));
-const unmatched = Object.keys(st.lifts || {}).filter(k => !data.lifts.some(l => l.name && (R.norm(l.name) === R.norm(k) || R.norm(l.name).includes(R.norm(k)) || R.norm(k).includes(R.norm(l.name)))));
-p('STATUS names not matched to OSM lifts:', unmatched.join(', ') || '(none)');
-for (const d of P.DINING) { const t = PL.dining(g, data, d); p(`DINING ${d.name}:`, t ? `${t.coord.map(x => x.toFixed(5))} node-dist ${Math.round(t.walk || 0)}m` : 'NOT FOUND'); }
-const km = d => (d / 1000).toFixed(2) + 'km';
-function show(res) {
-  if (res.error) { p('  !!', res.error); return; }
-  p(`  ${res.minutes} min, ${km(res.guide.total)}${res.r.uphill ? ' UPHILL!' : ''} -> ${res.end.label}`);
-  for (const m of res.guide.maneuvers) p(`    [${Math.round(m.along)}m] ${m.text}${m.warn ? ' / ' + m.warn : ''}`);
-}
-for (const day of [1, 2]) {
-  const plan = P.PLANS[day];
-  for (const maxDiff of [2]) {
-    p(`\n==================== ${plan.title} (max ${maxDiff === 2 ? 'blue' : 'green'}) ====================`);
-    let at = null;
-    for (const it of plan.items) {
-      p(`\n## ${it.t}`);
-      const res = PL.routeFor(g, data, it, { startKey: at, maxDiff, plan, parking: null });
-      show(res);
-      if (!res.error) at = res.end.key;
+p('OSM', raw.fetched, '| lifts', data.lifts.length, '| runs', data.runs.length);
+p('STATUS', st.fetched || '-', st.error || '', '| closed lifts:', data.lifts.filter(l => closed.has(l.id)).map(l => l.name).join(', ') || '(none)');
+p('TRAILS', Object.keys(st.trails || {}).length, 'known,', closedRuns.size, 'closed | feed keys:', (st.feed_keys || []).join(','));
+const runNames = new Set(data.runs.filter(r => r.name).map(r => R.runKey(r.name)));
+const unmatched = Object.keys(st.trails || {}).filter(k => !runNames.has(R.runKey(k)));
+p('TRAIL NAMES NOT IN MAP:', unmatched.slice(0, 40).join(', ') || '(none)');
+p('PLAN FILE', planFile ? planFile.version : '(none, built-in plans)');
+for (const plan of plans) {
+  p(`\n==================== ${plan.title} ${plan.date || ''} (homeBy ${plan.homeBy}) ====================`);
+  let at = null, tot = 0;
+  for (const it of plan.items) {
+    const res = PL.routeFor(g, data, it, { startKey: at, maxDiff: 2, plan, parking: null, closedRuns, allowHarder: !!(it.home || it.meal) });
+    if (res.error) {
+      const open = PL.routeFor(gAll, data, it, { startKey: at, maxDiff: 2, plan, parking: null });
+      p(`## ${it.t}\n  !! TODAY: ${res.error}${open.error ? ' | also fails with everything open: ' + open.error : ' | (works when open)'}`);
+      continue;
     }
+    const s = N.describeRoute(res.guide); tot += res.minutes * (it.repeat || 1);
+    p(`## ${it.t}${it.repeat > 1 ? ' x' + it.repeat : ''}: ${res.minutes} min${res.harder ? ' (HARDER)' : ''} | lifts ${s.lifts.join('→') || '-'}${s.downs.length ? ' | down ' + s.downs : ''} | runs ${s.runs.join(' → ')}`);
+    for (const m of res.guide.maneuvers) p(`    [${Math.round(m.along)}m] ${m.text}${m.warn ? ' / ' + m.warn : ''}`);
+    at = res.end.key;
   }
-  // lunch options from the middle of the day
-  const mid = R.findLift(g, day === 1 ? 'sky' : 'dipper');
-  if (mid) for (const d of P.DINING) {
-    const res = PL.routeFor(g, data, { meal: d.key }, { startKey: mid.top, maxDiff: 2, plan, parking: null });
-    p(`LUNCH from ${mid.lift.name} top -> ${d.name}: ${res.error || res.minutes + ' min'}`);
-  }
+  p(`  riding total ~${tot} min (no lines)`);
 }
 fs.writeFileSync('data/check.txt', out.join('\n') + '\n');
-console.log(out.join('\n'));
+console.log(out.filter(l => !l.startsWith('    [')).join('\n'));

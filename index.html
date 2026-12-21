@@ -72,6 +72,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
 .seg button{flex:1;min-height:44px;border:0;background:#fff;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:700}
+#daySeg{flex-wrap:wrap}
+#daySeg button{flex:1 1 30%;font-size:14px;padding:0 4px}
 .btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;padding:0 12px}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:56px;width:100%}
 .btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -113,10 +115,8 @@ progress{width:100%;height:10px}
 <section id="sheet">
   <!-- 계획 (대기 화면) -->
   <div class="view" id="vPlan">
-    <div class="seg" role="group" aria-label="일정">
-      <button data-day="1" aria-pressed="true">1일차 · 캘리포니아</button>
-      <button data-day="2" aria-pressed="false">2일차 · 네바다</button>
-    </div>
+    <div class="seg" role="group" aria-label="일정" id="daySeg"></div>
+    <p class="note" id="planNote"></p>
     <div class="ready" id="ready"></div>
     <button class="btn pri" id="startBtn">▶ 안내 시작</button>
     <div class="row">
@@ -142,7 +142,8 @@ progress{width:100%;height:10px}
       <button class="btn" id="voiceBtn">음성 테스트</button>
       <button class="btn" id="screenTestBtn" hidden>화면 끄기 테스트</button>
       <button class="btn" id="demoBtn">모의 주행 (현재 계획)</button>
-      <button class="btn" id="statusBtn">리프트 상태 새로고침</button>
+      <button class="btn" id="planBtn">오늘 계획 새로 받기</button>
+      <button class="btn" id="statusBtn">리프트·코스 상태 새로고침</button>
       <button class="btn" id="dataBtn">코스 데이터 다시 받기</button>
       <button class="btn" id="clearParkBtn">주차 위치 지우기</button>
       <button class="btn" id="resetBtn">오늘 계획 처음부터</button>
@@ -200,7 +201,7 @@ progress{width:100%;height:10px}
 <script src="planner.js"></script>
 <script>
 {
-const R = SkiRoute, N = SkiNav, PL = SkiPlanner, PLANS = SKI_PLANS.PLANS, DINING = SKI_PLANS.DINING;
+const R = SkiRoute, N = SkiNav, PL = SkiPlanner, DINING = SKI_PLANS.DINING;
 const NATIVE = window.SkiNative || null;                 // running inside the Android app
 let screenTest = null;
 const REMOTE = NATIVE ? 'https://ripdime.github.io/ski-route/' : '';
@@ -222,13 +223,44 @@ const today = () => new Date().toDateString();
 
 // ---------- state ----------
 let data = null, graph = null, status = store.get('status'), parking = store.get('parking');
-let maxDiff = store.get('maxDiff') || 2, day = store.get('day') || 1;
+let maxDiff = store.get('maxDiff') || 2;
+// Plans: today's plan file (data/plan.json, updated each morning) > last saved copy > built-in plans.
+const DEFAULT_PLAN = { homeBy: '15:00', base: { label: '베이스', lift: 'tram', end: 'bot' } };
+let PLAN_LIST = Object.entries(SKI_PLANS.PLANS).map(([k, p]) => Object.assign({ id: 'b' + k }, p));
+let planInfo = { src: '앱 기본값' }, planId = store.get('planId') || PLAN_LIST[0].id;
+const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function validPlans(j) {
+  return !!(j && Array.isArray(j.plans) && j.plans.length && j.plans.every(p => p && p.id && p.title && Array.isArray(p.items) && p.items.length
+    && p.items.every(it => it && it.t && (it.ride || it.meal || it.home))));
+}
+function pickPlan() {
+  const t = isoToday(), dated = PLAN_LIST.find(p => p.date === t), saved = store.get('planId');
+  if (dated && store.get('planIdDate') !== t) planId = dated.id;            // a new day: that day's plan
+  else if (PLAN_LIST.some(p => p.id === saved)) planId = saved;
+  else planId = (dated || PLAN_LIST[0]).id;
+  store.set('planId', planId); store.set('planIdDate', t);
+}
+function usePlans(j, src) {
+  if (!validPlans(j)) return false;
+  PLAN_LIST = j.plans.map(p => Object.assign({}, DEFAULT_PLAN, p));
+  planInfo = { src, version: j.version, note: j.note };
+  store.set('planfile', j);
+  pickPlan();
+  return true;
+}
 let me = null, meAcc = 50, meSpeed = 0, meHeading = null, lastFixT = 0;
 let cur = null;              // current guidance: { kind, item, res, tracker, lastReroute }
 let follow = false, bearing = 0, muted = false, demo = null, view = 'plan';
-const planState = () => { const s = store.get('plan' + day); return s && s.date === today() ? s : { date: today(), idx: 0, lap: 0, mealDone: false }; };
-const savePlan = s => store.set('plan' + day, s);
-const PLAN = () => PLANS[day];
+const PLAN = () => PLAN_LIST.find(p => p.id === planId) || PLAN_LIST[0];
+const planState = () => {
+  const s = store.get('plan' + planId), items = PLAN().items;
+  const st = s && s.date === today() ? s : { date: today(), idx: 0, lap: 0, mealDone: false };
+  // if the plan file changed during the day, keep our place by step id
+  if (st.itemId && (!items[st.idx] || items[st.idx].id !== st.itemId)) { const k = items.findIndex(it => it.id === st.itemId); if (k >= 0) st.idx = k; }
+  st.idx = Math.max(0, Math.min(st.idx || 0, items.length));
+  return st;
+};
+const savePlan = s => { const it = PLAN().items[s.idx]; s.itemId = it ? it.id : null; store.set('plan' + planId, s); };
 
 // ---------- map ----------
 const mapEl = $('map'), wrap = $('wrap');
@@ -302,10 +334,12 @@ const statusFresh = () => status && status.fetched && (Date.now() - new Date(sta
 
 function drawBase() {
   baseLayer.clearLayers(); liftLabels = [];
+  const shut = closedRunSet();
   for (const r of data.runs) {
     if (r.area) continue;
-    L.polyline(r.coords, { color: '#fff', weight: 6, opacity: .55, interactive: false }).addTo(baseLayer);
-    L.polyline(r.coords, { color: r.diffKnown ? COLORS[r.diff] : '#8a94a0', weight: 3, opacity: .95, dashArray: r.diff === 4 ? '6 5' : null, interactive: false }).addTo(baseLayer);
+    const isShut = r.name && shut.has(R.runKey(r.name));
+    L.polyline(r.coords, { color: '#fff', weight: 6, opacity: isShut ? .3 : .55, interactive: false }).addTo(baseLayer);
+    L.polyline(r.coords, { color: isShut ? '#8a94a0' : r.diffKnown ? COLORS[r.diff] : '#8a94a0', weight: 3, opacity: isShut ? .6 : .95, dashArray: isShut ? '2 6' : r.diff === 4 ? '6 5' : null, interactive: false }).addTo(baseLayer);
   }
   for (const l of data.lifts) {
     const st = liftStatus(l), closed = st === 'closed';
@@ -415,13 +449,13 @@ function renderReady() {
     NATIVE ? [true, '오프라인 지도 ✓ (앱에 포함)'] : [!!(t && t.count), t && t.count ? `오프라인 지도 ✓` : '오프라인 지도 저장 안 됨'],
     NATIVE ? [tts === 'ok', tts === 'ok' ? '한국어 음성 ✓' : tts === 'missing' ? '한국어 음성 설치 필요' : '음성 준비 중'] : [!!voice, voice ? '한국어 음성 ✓' : '한국어 음성 확인 필요'],
     [!!parking, parking ? '주차 위치 ✓' : '주차 위치 저장 전'],
-    [statusFresh(), status && status.fetched ? `리프트 상태 ${isoTime(status.fetched)}` : '리프트 상태 없음']
+    [statusFresh(), status && status.fetched ? `리프트·코스 상태 ${isoTime(status.fetched)}${status.trails ? ` · 닫힌 코스 ${Object.values(status.trails).filter(v => v === false).length}개` : ''}` : '리프트 상태 없음']
   ];
   if (NATIVE && !NATIVE.batteryUnrestricted()) chips.push([false, '배터리 사용: 제한 없음 권장 ›']);
   el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터|설치/.test(t) ? 'bad' : '')}"${/배터리/.test(t) ? ' data-battery role="button" tabindex="0"' : ''}>${esc(t)}</span>`).join('');
 }
 function itemSub(it) {
-  if (it.meal) { const d = DINING.find(x => x.key === it.meal); return d ? d.desc : ''; }
+  if (it.meal) { const d = DINING.find(x => x.key === it.meal); return (it.ride ? `${graph ? liftName(it.ride) : it.ride} 타고 · ` : '') + (d ? d.desc : ''); }
   if (it.home) return `${PLAN().base.label} · ${PLAN().homeBy}부터 하산 권장`;
   const lifts = [it.ride, it.to && it.to.lift !== it.ride ? '→ ' + it.to.lift + ' 타는 곳' : ''].filter(Boolean).join(' ');
   return (graph ? liftName(it.ride) : it.ride) + (it.to && it.to.lift && it.to.lift !== it.ride ? ` 타고 → ${graph ? liftName(it.to.lift) : it.to.lift} 타는 곳` : ' 타고 다시 아래로') + (it.repeat > 1 ? ` · ${it.repeat}바퀴` : '');
@@ -429,8 +463,10 @@ function itemSub(it) {
 function liftName(key) { const le = graph && R.findLift(graph, key); return le ? le.lift.name : key; }
 function liftBadge(key) { const le = graph && R.findLift(graph, key); const st = le && liftStatus(le.lift); return st ? `<span class="st ${esc(st)}">${esc(ST_KO[st] || st)}</span>` : ''; }
 function renderPlan() {
-  document.querySelectorAll('[data-day]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.day === day));
-  const ps = planState(), items = PLAN().items;
+  $('daySeg').innerHTML = PLAN_LIST.map(p => `<button data-plan="${esc(p.id)}" aria-pressed="${p.id === planId}">${esc(p.short || p.title)}</button>`).join('');
+  const P0 = PLAN();
+  $('planNote').textContent = [P0.title, P0.note, planInfo.version ? `계획 파일 ${planInfo.version} (${planInfo.src})` : `계획: ${planInfo.src}`].filter(Boolean).join(' · ');
+  const ps = planState(), items = P0.items;
   $('planList').innerHTML = items.map((it, i) => `<li class="${i < ps.idx ? 'done' : ''}"><button data-i="${i}" ${i === ps.idx ? 'aria-current="step"' : ''}>
     <span class="n">${i < ps.idx ? '✓' : i + 1}</span><span class="t">${esc(it.t)}${it.ride ? liftBadge(it.ride) : ''}<span class="s">${esc(itemSub(it))}</span></span></button></li>`).join('');
   const it = items[ps.idx];
@@ -448,7 +484,10 @@ $('planList').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const ps = planState(); ps.idx = +b.dataset.i; ps.lap = 0; savePlan(ps); renderPlan();
 });
-document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { day = +b.dataset.day; store.set('day', day); renderPlan(); });
+$('daySeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-plan]'); if (!b || cur) return;
+  planId = b.dataset.plan; store.set('planId', planId); store.set('planIdDate', isoToday()); renderPlan();
+});
 document.querySelectorAll('#diffSeg button').forEach(b => {
   b.setAttribute('aria-pressed', +b.dataset.d === maxDiff);
   b.onclick = () => { maxDiff = +b.dataset.d; store.set('maxDiff', maxDiff); document.querySelectorAll('#diffSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
@@ -460,7 +499,12 @@ function gpsStartKey() {
   const n = R.nearestNode(graph, me, 300);
   return n ? n.key : null;
 }
-function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking, plan: PLAN() }, extra || {}); }
+function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking, plan: PLAN(), closedRuns: closedRunSet() }, extra || {}); }
+function closedRunSet() {
+  const out = new Set();
+  if (statusFresh() && status.trails) for (const [k, v] of Object.entries(status.trails)) if (v === false) out.add(R.runKey(k));
+  return out;
+}
 
 // ---- which lift am I riding? (from the last GPS fixes) ----
 const track = [];
@@ -506,7 +550,7 @@ function onUnplannedLift(l) {
     const it = items[ps.idx];
     offerChoice({ text: `${l.name} 타는 중이네요.`, def: 'none', upLabel: '이 리프트 한 바퀴 안내', nextLabel: '오늘 계획 안내',
       again: () => startGuide('free', { t: l.name + ' 한 바퀴', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
-      next: () => { if (!it) return; if (it.ride && sameLift2(it.ride, l)) startGuide('plan', it, { startKey: le.bot }); else startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, { prefix: [le.bot, le.top], allowHarder: true }); } });
+      next: () => { if (!it) return; if (it.ride && sameLift2(it.ride, l)) guidePlan(it, { startKey: le.bot }); else guidePlan(it, { prefix: [le.bot, le.top], allowHarder: true }); } });
     return true;
   }
   if (cur.liftSeen === l.id) return false;
@@ -518,7 +562,7 @@ function onUnplannedLift(l) {
     if (k >= 0) {
       ps.idx = k; ps.lap = 0; savePlan(ps);
       speak(`${l.name} 타고 계시네요. 계획의 ${items[k].t}로 맞출게요.`, true);
-      startGuide('plan', items[k], { startKey: le.bot });
+      guidePlan(items[k], { startKey: le.bot });
       return true;
     }
   }
@@ -526,7 +570,7 @@ function onUnplannedLift(l) {
   const back = resumeKind === 'meal' ? '식당으로 계속' : resumeKind === 'home' ? '하산 계속' : '계획으로 돌아가기';
   offerChoice({ text: `계획에 없는 ${l.name}를 타고 계시네요.`, def: 'next', upLabel: '이 리프트 자유 코스', nextLabel: back,
     again: () => startGuide('free', { t: l.name + ' 자유 코스', ride: l.name, to: { lift: l.name } }, { startKey: le.bot }),
-    next: () => { if (!resumeItem) { stopGuide(); return; } startGuide(resumeItem.home ? 'home' : resumeItem.meal ? 'meal' : 'plan', resumeItem, { prefix: [le.bot, le.top], allowHarder: true }); } });
+    next: () => { if (!resumeItem) { stopGuide(); return; } guidePlan(resumeItem, { prefix: [le.bot, le.top], allowHarder: true }); } });
   return true;
 }
 
@@ -548,11 +592,13 @@ function intro(kind, item, res) {
 function startGuide(kind, item, extraCtx) {
   closeChoice();
   if (!graph) { toast('코스 데이터가 아직 없어요. 인터넷이 될 때 앱을 열어주세요.'); return false; }
-  const res = PL.routeFor(graph, data, item, ctx(extraCtx));
+  const res = PL.routeFor(graph, data, item, ctx(Object.assign(kind === 'home' || kind === 'meal' ? { allowHarder: true } : {}, extraCtx || {})));
   if (res.error) {
-    if (res.closed && kind === 'plan') { speak(res.error, true); advancePlan(); return false; }
+    // closed / not in the data / no way there: the caller may skip this step
+    if (/closed|nodata|noroute/.test(res.code || '') && kind === 'plan') return 'skip:' + res.error;
     toast(res.error); speak(res.error, true); return false;
   }
+  const held = res.guide.steps.filter(st => st.kind === 'lift' && liftStatusById(st.way) === 'hold').map(st => st.name);
   cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false };
   drawRoute(res.guide);
   show('nav'); renderNav(); keepAwake(true);
@@ -562,10 +608,11 @@ function startGuide(kind, item, extraCtx) {
   const p = demo ? res.guide.pts[0] : me;
   if (p) camera(p, res.guide.bearingAt(0, 60)); else fit(L.latLngBounds(res.guide.pts));
   drawManeuver(res.guide.maneuvers[0]); renderBanner({ next: res.guide.maneuvers[0], toNext: res.guide.maneuvers[0].along, remaining: res.guide.total });
-  speak(intro(kind, item, res), true);
+  speak((res.harder ? '주의, 닫힌 곳이 있어서 한 단계 어려운 구간이 포함돼요. ' : '') + intro(kind, item, res) + (held.length ? ` 참고로 ${held.join(', ')}는 지금 일시정지 상태예요.` : ''), true);
   if (demo) demo.reset(res.guide);
   return true;
 }
+const liftStatusById = id => { const le = graph && graph.liftEnds.find(e => e.lift.id === id); return le ? liftStatus(le.lift) : null; };
 function stopGuide() {
   closeChoice();
   if (NATIVE) NATIVE.stopGuidance();
@@ -574,11 +621,32 @@ function stopGuide() {
   keepAwake(false); setFollow(false); if (demo) demo.stop();
   show('plan');
 }
+// Start one plan step; if it can't be done today, say why and move on to the next step.
+function guidePlan(it, extra) {
+  const r = startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, extra);
+  if (typeof r === 'string') {
+    speak(`${it.t}: ${r.slice(5)} 건너뛸게요.`, true);
+    const ps = planState(), k = PLAN().items.indexOf(it);
+    if (k >= 0) { ps.idx = k + 1; ps.lap = 0; savePlan(ps); }
+    startPlanCurrent();
+  }
+  return r;
+}
 function startPlanCurrent() {
-  const ps = planState(), it = PLAN().items[ps.idx];
-  if (!it) { speak('오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; }
-  if (it.meal && ps.mealDone) { advancePlan(); return; }
-  startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it);
+  const skipped = [];
+  for (let guard = 0; guard < 30; guard++) {
+    const ps = planState(), it = PLAN().items[ps.idx];
+    if (!it) { speak((skipped.length ? `${skipped.join(', ')}는 오늘 할 수 없어서 건너뛰었어요. ` : '') + '오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; }
+    if (it.meal && ps.mealDone) { ps.idx++; ps.lap = 0; savePlan(ps); continue; }
+    const r = startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it, it.home || it.meal ? { allowHarder: true } : null);
+    if (typeof r === 'string' && r.startsWith('skip:')) {
+      skipped.push(it.t);
+      if (it.home) { toast(r.slice(5)); speak(`하산 경로를 못 찾았어요. ${r.slice(5)} 순찰대나 직원에게 길을 물어보세요.`, true); return; }
+      ps.idx++; ps.lap = 0; savePlan(ps); continue;
+    }
+    if (r === true && skipped.length) speak(`${skipped.join(', ')}는 오늘 닫혀 있거나 갈 수 없어서 건너뛰었어요.`);
+    return;
+  }
 }
 function advancePlan() {
   const ps = planState(); ps.idx++; ps.lap = 0; savePlan(ps);
@@ -627,7 +695,7 @@ window.__volKey = dir => { if (choice) resolveChoice(dir); };
 const pastHomeBy = () => { const [h, m] = PLAN().homeBy.split(':').map(Number); const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
 
 // Runs once per arrival, from a timer or the next GPS fix (timers are slow with the screen off).
-function fireArrive() { if (cur && cur.arrived && !cur.arriveDone) { cur.arriveDone = true; onArrive(); } }
+function fireArrive() { if (cur && cur.arrived && !cur.arriveDone) { cur.arriveDone = true; onArrive(); if (Date.now() - lastStatusTry > 3 * 60000) refreshStatus(false); } }
 function onArrive() {
   const { kind, item, res } = cur;
   buzz([200, 100, 200]);
@@ -661,7 +729,7 @@ function onArrive() {
   if (!demo && pastHomeBy() && !ps.homeAsked) {
     ps.homeAsked = true; savePlan(ps);
     offerChoice({ text: `도착했어요. ${PLAN().homeBy}이 지났고 리프트는 4시에 닫혀요.`, def: 'next', nextLabel: '하산',
-      again: () => startGuide('plan', item), next: () => startGuide('home', { home: true, t: '하산' }) });
+      again: () => guidePlan(item), next: () => startGuide('home', { home: true, t: '하산' }) });
     return;
   }
   if (isTransfer(item)) { advancePlan(); return; }        // a "go to the next lift" step: just carry on
@@ -670,7 +738,7 @@ function onArrive() {
   offerChoice({
     text: ps.lap < rep ? `도착했어요. 계획은 ${rep}바퀴 중 ${ps.lap + 1}번째예요.` : `도착했어요. 다음은 ${nextLabel}.`,
     def: ps.lap < rep ? 'again' : 'next', nextLabel: '다음 코스',
-    again: () => startGuide('plan', item),
+    again: () => guidePlan(item),
     next: () => { const s = planState(); s.idx++; s.lap = 0; savePlan(s); const it = PLAN().items[s.idx]; if (!it) { speak('오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; } startPlanCurrent(); }
   });
 }
@@ -729,6 +797,7 @@ function renderNav() {
 function onFix(p, acc, speed, head) {
   me = p; meAcc = acc || 30; lastFixT = Date.now(); meSpeed = speed || 0; meHeading = head;
   track.push([p[0], p[1], Date.now()]); if (track.length > 40) track.shift();
+  if (Date.now() - lastStatusTry > 10 * 60000) { lastStatusTry = Date.now(); refreshStatus(false); }
   if (choice) { if (Date.now() > choice.deadline) { resolveChoice(0); return; } drawMe(p, meAcc, null); renderChoice(); return; }
   if (!cur) {
     drawMe(p, meAcc, meSpeed > 1 && head != null ? head : null); if (follow) camera(p, 0);
@@ -797,7 +866,7 @@ function makeDemo() {
 // ---------- buttons ----------
 $('startBtn').onclick = () => startPlanCurrent();
 $('freeBtn').onclick = () => { const n = $('freeLift').value; if (n) startGuide('free', { t: n + ' 한 바퀴', ride: n, to: { lift: n } }); };
-$('againBtn').onclick = () => { if (choice) { resolveChoice(1); return; } if (cur) startGuide(cur.kind, cur.item); };
+$('againBtn').onclick = () => { if (choice) { resolveChoice(1); return; } if (!cur) return; if (cur.kind === 'plan') guidePlan(cur.item); else startGuide(cur.kind, cur.item); };
 $('nextBtn').onclick = () => {
   if (choice) { resolveChoice(-1); return; }
   if (!cur) return;
@@ -892,8 +961,22 @@ function rebuildGraph() {
   if (!data) return;
   const closed = new Set();
   if (statusFresh()) for (const l of data.lifts) if (liftStatus(l) === 'closed') closed.add(l.id);
-  graph = R.build(data, { closed });
+  graph = R.build(data, { closed, closedRuns: closedRunSet() });
   drawBase(); renderPlan();
+}
+// After a status update: if a lift or run still ahead on the current route has just closed, re-plan.
+function checkRouteStillOpen() {
+  if (!cur || choice || cur.arrived) return;
+  const along = cur.tracker.along, shut = closedRunSet();
+  const ahead = cur.res.guide.steps.filter(st => st.end > along + 10);
+  const lift = ahead.find(st => (st.kind === 'lift' || st.kind === 'liftdown') && liftStatusById(st.way) === 'closed');
+  const run = ahead.find(st => st.kind === 'run' && st.name && shut.has(R.runKey(st.name)));
+  if (!lift && !run) return;
+  speak(`${lift ? lift.name + ' 리프트' : run.name + ' 코스'}가 방금 닫혔어요. 다른 길로 안내할게요.`, true);
+  const { kind, item } = cur;
+  const r = startGuide(kind, item, { allowHarder: true });
+  if (r === true) return;
+  if (kind === 'plan') { const ps = planState(); ps.idx++; ps.lap = 0; savePlan(ps); startPlanCurrent(); }
 }
 function load(raw, meta, fitIt) {
   const d = R.parse(raw);
@@ -931,13 +1014,25 @@ async function overpass(b) {
 async function refreshStatus(showMsg) {
   let s = null;
   try { s = await getJSON(REMOTE + 'data/status.json'); } catch (e) {}
+  lastStatusTry = Date.now();
   if (s && s.lifts && Object.keys(s.lifts).length) {
+    const changed = !status || status.fetched !== s.fetched;
     status = s; store.set('status', s);
-    if (data && !cur) rebuildGraph();
-    if (showMsg) toast(`리프트 상태 ${isoTime(s.fetched)} 기준으로 업데이트했어요.`);
+    if (data && changed) { rebuildGraph(); checkRouteStillOpen(); }
+    if (showMsg) toast(`리프트·코스 상태 ${isoTime(s.fetched)} 기준으로 업데이트했어요.`);
   } else if (showMsg) toast('리프트 상태를 받지 못했어요. 공식 페이지에서 확인하세요.');
   renderPlan();
 }
+let lastStatusTry = 0;
+async function refreshPlans(showMsg) {
+  let j = null;
+  try { j = await getJSON(REMOTE + 'data/plan.json'); } catch (e) {}
+  if (j && (!planInfo.version || j.version !== planInfo.version || planInfo.src !== '온라인')) {
+    if (usePlans(j, '온라인')) { if (!cur) renderPlan(); if (showMsg) toast(`오늘 계획을 받았어요 (${j.version || ''})`); return; }
+  }
+  if (showMsg) toast(j ? '이미 최신 계획이에요.' : '새 계획을 받지 못했어요. 저장된 계획을 써요.');
+}
+$('planBtn').onclick = () => refreshPlans(true);
 $('statusBtn').onclick = () => refreshStatus(true);
 $('dataBtn').onclick = () => refreshData(true);
 
@@ -975,10 +1070,17 @@ if (NATIVE) {
   window.__nativeVisible = v => { if (v) renderReady(); };
 }
 sizeMap();
+{
+  const saved = store.get('planfile');
+  if (!(saved && usePlans(saved, '저장된 파일'))) pickPlan();
+}
 renderPlan(); show('plan');
+getJSON('data/plan.json').then(j => { if (!store.get('planfile') && usePlans(j, '앱에 포함')) renderPlan(); }).catch(() => {})
+  .then(() => refreshPlans(false));
+setInterval(() => { if (Date.now() - lastStatusTry > 9 * 60000) { refreshStatus(false); refreshPlans(false); } }, 60000);
 savedRaw().then(raw => { if (raw && !data) load(raw, store.get('meta') || {}, true); })
   .then(() => refreshData(false)).then(() => refreshStatus(false));
-addEventListener('online', () => refreshStatus(false));
+addEventListener('online', () => { refreshStatus(false); refreshPlans(false); });
 if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__app = { get cur() { return cur; }, get graph() { return graph; }, onFix, startGuide, openMeal, openHome };
 }

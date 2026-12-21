@@ -60,7 +60,7 @@ jobs:
           W=android/app/src/main/assets/www
           rm -rf "$W"; mkdir -p "$W/data"
           cp index.html routing.js nav.js plans.js planner.js manifest.json icon.svg "$W/"
-          cp data/osm.json data/status.json "$W/data/"
+          cp data/osm.json data/status.json data/plan.json "$W/data/"
           if [ -d tiles ]; then cp -r tiles "$W/"; fi
           curl -sSfL -o "$W/leaflet.min.js" https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js
           curl -sSfL -o "$W/leaflet.min.css" https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css

@@ -69,8 +69,13 @@
   }
 
   // opts.closed: Set of lift ids to leave out (closed today)
+  // "Round-a-Bout" -> "roundabout", "49'er" -> "49er": for matching official trail names
+  const runKey = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+  // opts.closed: lift ids closed today; opts.closedRuns: Set of runKey(name) for closed trails
   function build(data, opts) {
     const closed = (opts && opts.closed) || new Set();
+    const closedRuns = (opts && opts.closedRuns) || new Set();
     const pos = new Map();            // nodeKey -> [lat, lon]
     const adj = new Map();            // nodeKey -> [edge]
     const add = (from, to, cost, meta) => {
@@ -80,6 +85,7 @@
     const runNodes = [];              // [key, wayId, isEnd]
     for (const r of data.runs) {
       if (r.area) continue;
+      if (r.name && closedRuns.has(runKey(r.name))) continue;   // trail closed today
       r.nodes.forEach((n, i) => {
         const k = 'n' + n;
         pos.set(k, r.coords[i]);
@@ -219,7 +225,7 @@
     return out;
   }
 
-  const api = { parse, build, route, routeChain, nearestNode, findLift, norm, dist, DIFF, DOWNLOAD_TYPES };
+  const api = { parse, build, route, routeChain, nearestNode, findLift, norm, runKey, dist, DIFF, DOWNLOAD_TYPES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SkiRoute = api;
 })(this);
