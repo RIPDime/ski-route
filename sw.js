@@ -11,7 +11,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET') return;
   const mine = u.origin === location.origin, cdn = u.hostname === 'cdnjs.cloudflare.com';
-  if (!mine && !cdn) return;                         // map tiles from USGS, Overpass, Liftie: straight to network
+  if (!mine && !cdn) return;                         // map tiles from USGS, Overpass: straight to network
   if (mine && u.pathname.includes('/tiles/')) {      // offline map: saved tiles first
     e.respondWith(caches.open('skinav-tiles').then(c => c.match(req, { ignoreSearch: true }).then(m => m || fetch(req))));
     return;

@@ -170,10 +170,18 @@
       const longWalk = e.kind === 'walk' && e.d >= 60 && prev.kind !== 'walk';
       if (!branches.length && !nameChange && !longWalk) continue;
       let text, pos = null, dir = dirOf(delta), warn = '';
+      const sameRun = n.kind === 'run' && p.kind === 'run' && (n.way === p.way || (!!n.name && n.name === p.name));
       if (branches.length) {
         const mine = turnAngle(inB, outB);
         const angles = branches.map(b => turnAngle(inB, bearing(g.pos.get(u), followBranch(g, u, b.via || b, 40).pts.slice(-1)[0])));
         const real = angles.filter(a => Math.abs(a - mine) >= 10);
+        // Staying on the same run where another run just peels off: only worth saying if we must
+        // turn away from the straighter line, or a too-hard run leaves close to our line.
+        if (sameRun && !nameChange && real.length) {
+          const straighter = real.some(a => Math.abs(a) < Math.abs(mine) - 5);
+          const nearHard = branches.some((b, k) => b.diff > maxDiff && Math.abs(angles[k] - mine) >= 10 && Math.abs(angles[k] - mine) < 50);
+          if (!straighter && !nearHard) real.length = 0;
+        }
         if (real.length) {
           const left = real.every(a => a > mine), right = real.every(a => a < mine);
           pos = left ? 'left' : right ? 'right' : 'middle';
@@ -206,6 +214,7 @@
         continue;
       }
       const l2 = tidy[tidy.length - 1];
+      if (l2 && m.text === l2.text && m.along - l2.along < 60) continue;   // same instruction repeated
       if (l2 && (m.kind === 'fork' || m.kind === 'turn') && (l2.kind === 'fork' || l2.kind === 'turn' || l2.kind === 'unload') && m.along - l2.along < 25) {
         if (m.kind === 'fork' && l2.kind !== 'unload') tidy[tidy.length - 1] = m; // the fork is the real decision
         continue;

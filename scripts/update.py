@@ -6,7 +6,6 @@ QUERY = (f'[out:json][timeout:120];(way["aerialway"]({B});way["piste:type"="down
          f'relation["piste:type"="downhill"]({B});out body;nwr["name"~"Lodge"]({B});out center;'
          f'nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"]({B});out center;nwr["amenity"="parking"]({B});out center;')
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
-STATUS_URL = "https://liftie.info/api/resort/heavenly"
 UA = {"User-Agent": "ski-route personal trip app (GitHub Pages)"}
 NOW = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
@@ -54,16 +53,42 @@ def update_osm(force):
     print("osm: no data")
 
 
+OFFICIAL_URL = "https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx"
+VAIL_STATUS = {0: "closed", 1: "open", 2: "hold", 3: "scheduled"}
+
+
+def official_status():
+    """Heavenly's public lift status page embeds the lift feed as `TerrainStatusFeed = {...};`."""
+    html = get(OFFICIAL_URL).decode("utf-8", "replace")
+    i = html.find("TerrainStatusFeed")
+    if i < 0:
+        raise ValueError("TerrainStatusFeed not in page")
+    start = html.find("{", i)
+    feed, _ = json.JSONDecoder().raw_decode(html[start:])
+    lifts, hours = {}, {}
+    for l in feed.get("Lifts") or []:
+        name = l.get("Name")
+        if not name:
+            continue
+        st = l.get("Status")
+        st = st.lower().replace(" ", "") if isinstance(st, str) else VAIL_STATUS.get(st, str(st))
+        lifts[name] = st.replace("onhold", "hold")
+        o, c = l.get("OpenTime"), l.get("CloseTime")
+        if o or c:
+            hours[name] = f"{o or '?'}-{c or '?'}"
+    if not lifts:
+        raise ValueError("no lifts in TerrainStatusFeed")
+    return lifts, hours
+
+
 def update_status():
     prev = load("data/status.json") or {}
     try:
-        j = json.loads(get(STATUS_URL))
-        lifts = (j.get("lifts") or {}).get("status") or {}
-        if not lifts:
-            raise ValueError("no lift statuses in response: " + ",".join(j.keys()))
-        save("data/status.json", {"fetched": NOW, "source": "liftie.info", "lifts": lifts})
-        print(f"status: {len(lifts)} lifts", lifts)
+        lifts, hours = official_status()
+        save("data/status.json", {"fetched": NOW, "source": "skiheavenly.com", "lifts": lifts, "hours": hours})
+        print(f"status: {len(lifts)} lifts", lifts, hours)
     except Exception as e:
+        # If the site does not serve this request, the app just links to the official page.
         prev.update({"error": str(e), "error_at": NOW})
         prev.setdefault("lifts", {})
         save("data/status.json", prev)

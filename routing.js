@@ -89,7 +89,7 @@
         const a = 'n' + r.nodes[i], b = 'n' + r.nodes[i + 1];
         const d = dist(r.coords[i], r.coords[i + 1]);
         const meta = { kind: 'run', way: r.id, name: r.name, diff: r.diff, d };
-        add(a, b, d / 8, meta);
+        add(a, b, d / 6, meta);   // ~22 km/h average for an intermediate rider
         add(b, a, d / 0.5 + 30, Object.assign({}, meta, { kind: 'uphill' })); // walking up: last resort
       }
     }

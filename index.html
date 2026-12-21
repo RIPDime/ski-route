@@ -146,7 +146,7 @@ progress{width:100%;height:10px}
       <button class="btn" id="clearParkBtn">주차 위치 지우기</button>
       <button class="btn" id="resetBtn">오늘 계획 처음부터</button>
       <p class="note" id="dataInfo"></p>
-      <p class="note">코스와 리프트: OpenStreetMap, 위성사진: USGS, 리프트 운영 상태: Liftie 공개 피드. 경로는 참고용이에요. 갈림길에서는 표지판과 <a href="https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx">공식 운영 정보</a>를 함께 확인하세요.</p>
+      <p class="note">코스와 리프트: OpenStreetMap, 위성사진: USGS, 리프트 운영 상태: 헤븐리 공식 상태 페이지. 경로는 참고용이에요. 갈림길에서는 표지판과 <a href="https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx">공식 운영 정보</a>를 함께 확인하세요.</p>
     </details>
   </div>
 
@@ -752,9 +752,6 @@ async function overpass(b) {
 async function refreshStatus(showMsg) {
   let s = null;
   try { s = await getJSON('data/status.json'); } catch (e) {}
-  if (!s || !s.lifts || !Object.keys(s.lifts).length) {
-    try { const j = await getJSON('https://liftie.info/api/resort/heavenly'); const l = j && j.lifts && j.lifts.status; if (l && Object.keys(l).length) s = { fetched: new Date().toISOString(), lifts: l }; } catch (e) {}
-  }
   if (s && s.lifts && Object.keys(s.lifts).length) {
     status = s; store.set('status', s);
     if (data && !cur) rebuildGraph();
