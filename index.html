@@ -278,11 +278,19 @@ const arrowSvg = (fill, stroke) => `<svg viewBox="0 0 40 40"><path d="M20 2 L35 
 const chevSvg = `<svg viewBox="0 0 20 20"><path d="M4 13 L10 6 L16 13" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const icon = (html, cls, size) => L.divIcon({ html, className: cls, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] });
 
+// "tram" ~ "tramway", "sky" ~ "sky", but "canyon" is not "mott canyon": compare first words.
+function sameLift(a, b) { if (!a || !b) return false; if (a === b) return true; const x = a.split(' ')[0], y = b.split(' ')[0]; return x.startsWith(y) || y.startsWith(x); }
 function liftStatus(l) {
   if (!status || !status.lifts || !l.name) return null;
   const n = R.norm(l.name);
   for (const [k, v] of Object.entries(status.lifts)) if (R.norm(k) === n) return v;
-  for (const [k, v] of Object.entries(status.lifts)) { const m = R.norm(k); if (m && n && (m.includes(n) || n.includes(m))) return v; }
+  for (const [k, v] of Object.entries(status.lifts)) if (sameLift(R.norm(k), n)) return v;
+  return null;
+}
+function liftHours(name) {
+  const h = status && status.hours; if (!h || !name) return null;
+  const n = R.norm(name);
+  for (const [k, v] of Object.entries(h)) if (sameLift(R.norm(k), n)) return v;
   return null;
 }
 const statusFresh = () => status && status.fetched && (Date.now() - new Date(status.fetched)) < 12 * 3600e3;
@@ -695,7 +703,7 @@ function openHome() {
   else {
     const s = N.describeRoute(res.guide), eta = new Date(Date.now() + res.minutes * 60000), late = eta.getHours() * 60 + eta.getMinutes() > 15 * 60 + 50;
     html = `<p><b>${esc(res.end.label)}</b>까지 약 ${res.minutes}분 · 지금 출발하면 ${hhmm(eta)} 도착</p>
-      <ul class="note">${s.lifts.length ? `<li>탈 리프트: ${esc(s.lifts.join(' → '))}</li>` : ''}${s.downs.length ? `<li>타고 내려가기: ${esc(s.downs.join(', '))}</li>` : ''}${s.runs.length ? `<li>코스: ${esc(s.runs.join(' → '))}</li>` : ''}</ul>
+      <ul class="note">${s.lifts.length ? `<li>탈 리프트: ${esc(s.lifts.map(n => n + (liftHours(n) ? ` (운영 ${liftHours(n)})` : '')).join(' → '))}</li>` : ''}${s.downs.length ? `<li>타고 내려가기: ${esc(s.downs.join(', '))}</li>` : ''}${s.runs.length ? `<li>코스: ${esc(s.runs.join(' → '))}</li>` : ''}</ul>
       <p class="note">${esc(SKI_PLANS.LIFT_HOURS)}. 계획상 ${esc(PLAN().homeBy)}부터 하산 권장.</p>
       ${late ? '<p class="warn">도착이 리프트 마감 직전이에요. 바로 출발하세요.</p>' : ''}
       ${parking ? '' : `<p class="note">저장된 주차 위치가 없어서 ${esc(PLAN().base.label)}로 안내해요.</p>`}`;
