@@ -68,10 +68,16 @@ public class NavService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         Notification n = build(this);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        } else {
-            startForeground(ID, n);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            } else {
+                startForeground(ID, n);
+            }
+        } catch (RuntimeException e) {
+            // e.g. location permission was taken away: run without the background guarantee
+            running = false;
+            return START_NOT_STICKY;
         }
         running = true;
         if (wake == null) {

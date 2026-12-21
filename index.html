@@ -140,6 +140,7 @@ progress{width:100%;height:10px}
       <button class="btn" id="tilesBtn">오프라인 지도 저장</button>
       <progress id="tilesProg" max="1" value="0" hidden></progress>
       <button class="btn" id="voiceBtn">음성 테스트</button>
+      <button class="btn" id="screenTestBtn" hidden>화면 끄기 테스트</button>
       <button class="btn" id="demoBtn">모의 주행 (현재 계획)</button>
       <button class="btn" id="statusBtn">리프트 상태 새로고침</button>
       <button class="btn" id="dataBtn">코스 데이터 다시 받기</button>
@@ -201,6 +202,7 @@ progress{width:100%;height:10px}
 {
 const R = SkiRoute, N = SkiNav, PL = SkiPlanner, PLANS = SKI_PLANS.PLANS, DINING = SKI_PLANS.DINING;
 const NATIVE = window.SkiNative || null;                 // running inside the Android app
+let screenTest = null;
 const REMOTE = NATIVE ? 'https://ripdime.github.io/ski-route/' : '';
 const HEAVENLY = '38.900,-119.985,38.985,-119.860';
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -485,7 +487,8 @@ function startGuide(kind, item, extraCtx) {
   cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false };
   drawRoute(res.guide);
   show('nav'); renderNav(); keepAwake(true);
-  if (NATIVE) NATIVE.startGuidance(kind === 'home' ? '하산 안내' : kind === 'meal' ? '점심 · ' + res.end.label : item.t);
+  if (NATIVE && !NATIVE.startGuidance(kind === 'home' ? '하산 안내' : kind === 'meal' ? '점심 · ' + res.end.label : item.t))
+    toast('위치 권한이 없어서 화면이 꺼지면 안내가 멈춰요. 앱 설정에서 위치를 허용해 주세요.');
   setFollow(true); if (map.getZoom() < 16) map.setZoom(16, { animate: false });
   const p = demo ? res.guide.pts[0] : me;
   if (p) camera(p, res.guide.bearingAt(0, 60)); else fit(L.latLngBounds(res.guide.pts));
@@ -616,7 +619,14 @@ function onFix(p, acc, speed, head) {
   if (o.arrived && !cur.arrived) { cur.arrived = true; setTimeout(onArrive, 1500); }
 }
 if (NATIVE) {
-  window.__nativeFix = (lat, lon, acc, spd, brg) => { if (demo && demo.on) return; onFix([lat, lon], acc, spd >= 0 ? spd : 0, brg >= 0 ? brg : null); };
+  window.__nativeFix = (lat, lon, acc, spd, brg) => {
+    if (screenTest) {   // "screen-off test": GPS -> page -> voice, with the screen off
+      screenTest.n++;
+      if (Date.now() - screenTest.t > 20000) { screenTest.t = Date.now(); speak(`화면 끄기 테스트. 위치 ${screenTest.n}번 받았어요. 이 소리가 화면이 꺼진 채로 들리면 성공이에요.`, true); }
+    }
+    if (demo && demo.on) return;
+    onFix([lat, lon], acc, spd >= 0 ? spd : 0, brg >= 0 ? brg : null);
+  };
 } else if ('geolocation' in navigator) {
   navigator.geolocation.watchPosition(pos => {
     if (demo && demo.on) return;
@@ -811,7 +821,13 @@ $('tilesBtn').onclick = async () => {
 // ---------- boot ----------
 $('ready').addEventListener('click', e => { if (e.target.closest('[data-battery]')) NATIVE.openBatterySettings(); });
 if (NATIVE) {
-  $('tilesBtn').hidden = true; $('pocketBtn').hidden = true; $('navHint').hidden = false;
+  $('tilesBtn').hidden = true; $('pocketBtn').hidden = true; $('navHint').hidden = false; $('screenTestBtn').hidden = false;
+  $('screenTestBtn').onclick = () => {
+    if (screenTest) { screenTest = null; if (!cur) NATIVE.stopGuidance(); $('screenTestBtn').textContent = '화면 끄기 테스트'; speak('테스트를 끝냈어요.', true); return; }
+    if (!NATIVE.startGuidance('화면 끄기 테스트')) { toast('위치 권한을 허용해 주세요.'); return; }
+    screenTest = { n: 0, t: 0 }; $('screenTestBtn').textContent = '화면 끄기 테스트 끝내기';
+    speak('테스트를 시작해요. 화면을 끄고 20초쯤 기다려 보세요. 실내에서는 위치가 늦게 잡힐 수 있어요.', true);
+  };
   setTimeout(renderReady, 2500);
   window.__nativeVisible = v => { if (v) renderReady(); };
 }
