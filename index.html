@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>헤븐리 길찾기</title>
+<meta name="theme-color" content="#0d2a4a">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--navy:#0d2a4a;--ink:#13202e;--mute:#4a5a6b;--line:#d5dde7;--bg:#f3f6fa;--red:#d7263d;--green:#1a9850;--blue:#1f5fd6;--black:#111;--gold:#ffb703}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font:16px/1.45 system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg)}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#wrap{flex:1;position:relative;overflow:hidden;background:#dfe6ee}
+#map{position:absolute;transform-origin:50% 50%;transition:transform .6s ease-out;background:#e9eef3}
+.leaflet-container{font:inherit;background:#e9eef3}
+.up{display:inline-block;transform:rotate(var(--rb,0deg))}
+.leaflet-tooltip.lift-label,.leaflet-tooltip.run-label{background:none;border:0;box-shadow:none;padding:0}
+.lift-label .up{background:#fff;border:1px solid var(--red);color:var(--red);font-size:11px;font-weight:700;padding:1px 4px;border-radius:4px;white-space:nowrap}
+.lift-label.closed .up{border-color:#8a94a0;color:#6b7785;text-decoration:line-through}
+.run-label .up{background:#fff;font-size:12px;font-weight:700;padding:1px 5px;box-shadow:0 1px 3px #0005;border-radius:5px;white-space:nowrap}
+.lift-label::before,.run-label::before{display:none}
+.chev,.turnmark,.mepin,.xmark,.pin{pointer-events:none}
+.chev svg{width:18px;height:18px;display:block}
+.turnmark{width:56px;height:56px}
+.turnmark svg{width:56px;height:56px;filter:drop-shadow(0 2px 3px #0008)}
+.xmark{font:900 20px/26px system-ui;color:#fff;background:#d7263d;border:2px solid #fff;border-radius:13px;width:26px;height:26px;text-align:center}
+.mepin svg{width:34px;height:34px;display:block;filter:drop-shadow(0 1px 2px #0008)}
+.pin{font-size:12px;font-weight:700;background:#fff;border-radius:12px;padding:2px 7px 2px 5px;white-space:nowrap;box-shadow:0 1px 3px #0006;display:inline-block}
+#banner{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:700;background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;box-shadow:0 3px 10px #0005;border-left:8px solid var(--blue)}
+#bArrow{flex:none;width:60px;height:60px}
+#bArrow svg{width:60px;height:60px;display:block;transition:transform .3s}
+#bDist{font-size:28px;font-weight:800;line-height:1.1}
+#bText{font-size:17px;font-weight:700;line-height:1.3}
+#bWarn{font-size:14px;color:#ffd166;font-weight:700}
+#subbar{position:absolute;left:8px;right:8px;z-index:690;background:#fffffff2;border-radius:10px;padding:5px 10px;font-size:13px;color:var(--mute);box-shadow:0 2px 6px #0003}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:800;background:#13202ee8;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;max-width:90%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+.fab{position:absolute;right:8px;bottom:12px;z-index:650;display:flex;flex-direction:column;gap:8px}
+.fab button{min-width:48px;min-height:48px;border-radius:24px;border:0;background:#fff;color:var(--navy);font-weight:800;font-size:14px;padding:0 12px;box-shadow:0 2px 6px #0004}
+.fab button.on{background:var(--navy);color:#fff}
+#attr{position:absolute;left:6px;bottom:4px;z-index:640;font-size:10px;color:#13202eaa;background:#ffffffaa;border-radius:4px;padding:0 4px}
+</style>
+<div id="wrap">
+  <div id="map" role="application" aria-label="스키장 지도"></div>
+  <div id="banner" hidden aria-live="polite">
+    <div id="bArrow"></div>
+    <div><div id="bDist"></div><div id="bText"></div><div id="bWarn"></div></div>
+  </div>
+  <div id="subbar" hidden></div>
+  <div id="toast" role="status"></div>
+  <div class="fab">
+    <button id="fFollow" aria-label="내 위치 따라가기">내 위치</button>
+    <button id="fIn" aria-label="확대">＋</button>
+    <button id="fOut" aria-label="축소">－</button>
+    <button id="fPark" aria-label="현재 위치를 주차 위치로 저장">주차 저장</button>
+  </div>
+  <div id="attr">© OpenStreetMap contributors · USGS</div>
+</div>
+<style>
+#sheet{background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);max-height:48vh;overflow:auto;box-shadow:0 -2px 8px #0001}
+.view h2{font-size:15px;margin:4px 0 8px;color:var(--navy)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
+.seg button{flex:1;min-height:44px;border:0;background:#fff;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:700}
+.btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:700;padding:0 12px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-size:17px;min-height:56px;width:100%}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.row>.btn{flex:1 1 120px}
+ol.plan{list-style:none;margin:0;padding:0}
+ol.plan li{margin:0 0 6px}
+ol.plan button{width:100%;text-align:left;display:flex;gap:10px;align-items:center;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:6px 10px}
+ol.plan button[aria-current=step]{border:2px solid var(--red);background:#fff6f7}
+ol.plan .n{flex:none;width:26px;height:26px;border-radius:13px;background:#e8edf3;display:grid;place-items:center;font-size:13px;font-weight:800}
+ol.plan .done .n{background:#cdeedb;color:#0c6b35}
+ol.plan .t{flex:1;font-weight:700}
+ol.plan .s{font-size:12px;color:var(--mute);display:block;font-weight:400}
+.st{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px}
+.st.open{background:#e4f4ea;color:#0c6b35}.st.closed{background:#eceff3;color:#6b7785}.st.hold{background:#fff1d6;color:#8a5a00}.st.scheduled{background:#e7efff;color:#1f4fa8}
+.ready{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chip{font-size:12px;border-radius:12px;padding:3px 9px;background:#eef2f6;color:var(--mute)}
+.chip.ok{background:#e4f4ea;color:#0c6b35}.chip.bad{background:#ffe9ec;color:#a4142b;font-weight:700}
+.list{list-style:none;margin:0;padding:0}
+.list li{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.list b{font-size:16px}
+.list .meta{font-size:13px;color:var(--mute);margin:2px 0 6px}
+.note{font-size:13px;color:var(--mute);margin:6px 0}
+.warn{color:#a4142b;font-weight:700}
+ol.steps{margin:6px 0;padding-left:20px;font-size:14px}
+ol.steps li{margin:3px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid .btn{min-height:46px;padding:0 4px;font-size:14px}
+body.nav #sheet{max-height:34vh;padding-top:6px}
+body.nav .view h2{margin:0 0 6px;font-size:14px}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+summary{min-height:40px;display:flex;align-items:center;font-weight:700;color:var(--navy);cursor:pointer}
+details .btn{min-height:42px;font-size:14px;margin:4px 4px 0 0}
+select{min-height:48px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);padding:0 8px;flex:2 1 160px}
+progress{width:100%;height:10px}
+#pocket{position:fixed;inset:0;z-index:2000;background:#000;color:#666;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;touch-action:none;user-select:none}
+#pocket b{color:#9aa;font-size:20px;margin-bottom:8px}
+</style>
+<section id="sheet">
+  <!-- 계획 (대기 화면) -->
+  <div class="view" id="vPlan">
+    <div class="seg" role="group" aria-label="일정">
+      <button data-day="1" aria-pressed="true">1일차 · 캘리포니아</button>
+      <button data-day="2" aria-pressed="false">2일차 · 네바다</button>
+    </div>
+    <div class="ready" id="ready"></div>
+    <button class="btn pri" id="startBtn">▶ 안내 시작</button>
+    <div class="row">
+      <button class="btn" id="mealBtn">점심 먹으러 가기</button>
+      <button class="btn" id="homeBtn">주차장으로 하산</button>
+    </div>
+    <h2>오늘 계획</h2>
+    <ol class="plan" id="planList"></ol>
+    <div class="row">
+      <select id="freeLift" aria-label="자유 코스 리프트"></select>
+      <button class="btn" id="freeBtn">이 리프트 한 바퀴</button>
+    </div>
+    <details id="settings">
+      <summary>설정 · 오프라인 준비</summary>
+      <p class="note">최대 난이도</p>
+      <div class="seg" role="group" aria-label="최대 난이도" id="diffSeg">
+        <button data-d="1" aria-pressed="false">초록</button>
+        <button data-d="2" aria-pressed="true">파랑</button>
+        <button data-d="3" aria-pressed="false">검정</button>
+      </div>
+      <button class="btn" id="tilesBtn">오프라인 지도 저장</button>
+      <progress id="tilesProg" max="1" value="0" hidden></progress>
+      <button class="btn" id="voiceBtn">음성 테스트</button>
+      <button class="btn" id="demoBtn">모의 주행 (현재 계획)</button>
+      <button class="btn" id="statusBtn">리프트 상태 새로고침</button>
+      <button class="btn" id="dataBtn">코스 데이터 다시 받기</button>
+      <button class="btn" id="clearParkBtn">주차 위치 지우기</button>
+      <button class="btn" id="resetBtn">오늘 계획 처음부터</button>
+      <p class="note" id="dataInfo"></p>
+      <p class="note">코스와 리프트: OpenStreetMap, 위성사진: USGS, 리프트 운영 상태: Liftie 공개 피드. 경로는 참고용이에요. 갈림길에서는 표지판과 <a href="https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx">공식 운영 정보</a>를 함께 확인하세요.</p>
+    </details>
+  </div>
+
+  <!-- 안내 중 -->
+  <div class="view" id="vNav" hidden>
+    <h2 id="navTitle"></h2>
+    <div class="grid">
+      <button class="btn" id="againBtn">한 번 더</button>
+      <button class="btn" id="nextBtn">다음 단계</button>
+      <button class="btn" id="navMealBtn">점심</button>
+      <button class="btn" id="navHomeBtn">하산</button>
+      <button class="btn" id="muteBtn" aria-pressed="false">음성 켜짐</button>
+      <button class="btn dark" id="pocketBtn">주머니</button>
+      <button class="btn" id="stopBtn">종료</button>
+    </div>
+    <details><summary>경로 전체 보기</summary><p class="note" id="navInfo"></p><ol class="steps" id="navSteps"></ol></details>
+  </div>
+
+  <!-- 식당 고르기 -->
+  <div class="view" id="vMeal" hidden>
+    <h2>점심 · 어디서 먹을까요?</h2>
+    <p class="note" id="mealNote"></p>
+    <ul class="list" id="mealList"></ul>
+    <button class="btn" data-back>돌아가기</button>
+  </div>
+
+  <!-- 하산 -->
+  <div class="view" id="vHome" hidden>
+    <h2>주차장으로 하산</h2>
+    <div id="homeBody"></div>
+    <div class="row"><button class="btn pri" id="homeGo">▶ 하산 안내 시작</button></div>
+    <button class="btn" data-back>돌아가기</button>
+  </div>
+
+  <!-- 식사 중 -->
+  <div class="view" id="vEat" hidden>
+    <h2 id="eatTitle">식사 중</h2>
+    <p class="note" id="eatNote"></p>
+    <button class="btn pri" id="eatDone">식사 끝 · 다음 코스 안내</button>
+    <div class="row"><button class="btn" id="eatHome">여기서 하산</button></div>
+  </div>
+</section>
+<div id="pocket" hidden><b>주머니 모드</b>음성 안내는 계속돼요.<br>화면을 2초 길게 누르면 해제</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="routing.js"></script>
+<script src="nav.js"></script>
+<script src="plans.js"></script>
+<script src="planner.js"></script>
+<script>
+{
+const R = SkiRoute, N = SkiNav, PL = SkiPlanner, PLANS = SKI_PLANS.PLANS, DINING = SKI_PLANS.DINING;
+const HEAVENLY = '38.900,-119.985,38.985,-119.860';
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const USGS = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+const COLORS = { 1: '#1a9850', 2: '#1f5fd6', 3: '#111111', 4: '#111111' };
+const ST_KO = { open: '운영', closed: '운휴', hold: '일시정지', scheduled: '운영 예정' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('skinav.' + k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem('skinav.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const km = d => d >= 1000 ? (d / 1000).toFixed(1) + 'km' : Math.round(d) + 'm';
+const hhmm = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+const isoTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}`; };
+const today = () => new Date().toDateString();
+
+// ---------- state ----------
+let data = null, graph = null, status = store.get('status'), parking = store.get('parking');
+let maxDiff = store.get('maxDiff') || 2, day = store.get('day') || 1;
+let me = null, meAcc = 50, meSpeed = 0, meHeading = null, lastFixT = 0;
+let cur = null;              // current guidance: { kind, item, res, tracker, lastReroute }
+let follow = false, bearing = 0, muted = false, demo = null, view = 'plan';
+const planState = () => { const s = store.get('plan' + day); return s && s.date === today() ? s : { date: today(), idx: 0, lap: 0, mealDone: false }; };
+const savePlan = s => store.set('plan' + day, s);
+const PLAN = () => PLANS[day];
+
+// ---------- map ----------
+const mapEl = $('map'), wrap = $('wrap');
+const map = L.map(mapEl, { zoomControl: false, attributionControl: false, preferCanvas: true, zoomSnap: 0.5, maxZoom: 18, minZoom: 12 }).setView([38.935, -119.93], 14);
+const Tiles = L.TileLayer.extend({
+  createTile(c, done) {
+    const img = document.createElement('img'); img.alt = ''; let fallback = false;
+    img.onload = () => done(null, img);
+    img.onerror = () => { if (!fallback) { fallback = true; img.src = L.Util.template(USGS, c); } else done(new Error('tile'), img); };
+    img.src = `tiles/${c.z}/${c.x}/${c.y}.jpg`;
+    return img;
+  }
+});
+new Tiles('', { maxNativeZoom: 16, maxZoom: 18, minZoom: 12 }).addTo(map);
+const baseLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), manLayer = L.layerGroup().addTo(map), meLayer = L.layerGroup().addTo(map);
+let liftLabels = [], passedLine = null, meMarker = null, meCircle = null;
+
+function sizeMap() {
+  const w = wrap.clientWidth, h = wrap.clientHeight, d = Math.ceil(Math.hypot(w, h));
+  Object.assign(mapEl.style, { width: d + 'px', height: d + 'px', left: (w - d) / 2 + 'px', top: (h - d) / 2 + 'px' });
+  map.invalidateSize(false);
+}
+function fit(bounds) {
+  const w = wrap.clientWidth, h = wrap.clientHeight, d = mapEl.clientWidth;
+  map.fitBounds(bounds, { paddingTopLeft: [(d - w) / 2 + 24, (d - h) / 2 + 90], paddingBottomRight: [(d - w) / 2 + 70, (d - h) / 2 + 24] });
+}
+function setBearing(b) {
+  let delta = ((b - bearing) % 360 + 540) % 360 - 180;   // shortest turn
+  bearing += delta;
+  mapEl.style.transform = `rotate(${-bearing}deg)`;
+  mapEl.style.setProperty('--rb', `${bearing}deg`);
+}
+function setFollow(on) {
+  follow = on;
+  $('fFollow').classList.toggle('on', on);
+  $('fFollow').textContent = on ? '따라가는 중' : '내 위치';
+  const hs = [map.dragging, map.touchZoom, map.doubleClickZoom, map.scrollWheelZoom, map.boxZoom, map.keyboard];
+  hs.forEach(h => on ? h.disable() : h.enable());
+  if (!on) setBearing(0);
+}
+function camera(pos, brg) {
+  if (!follow || !pos) return;
+  setBearing(brg || 0);
+  const z = map.getZoom(), mpp = 156543.03 * Math.cos(pos[0] * Math.PI / 180) / Math.pow(2, z);
+  const c = N.dest(pos, brg || 0, wrap.clientHeight * 0.22 * mpp);
+  map.setView(c, z, { animate: false });
+}
+addEventListener('resize', sizeMap);
+new ResizeObserver(sizeMap).observe(wrap);
+
+const arrowSvg = (fill, stroke) => `<svg viewBox="0 0 40 40"><path d="M20 2 L35 22 H25 V38 H15 V22 H5 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+const chevSvg = `<svg viewBox="0 0 20 20"><path d="M4 13 L10 6 L16 13" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const icon = (html, cls, size) => L.divIcon({ html, className: cls, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2] });
+
+function liftStatus(l) {
+  if (!status || !status.lifts || !l.name) return null;
+  const n = R.norm(l.name);
+  for (const [k, v] of Object.entries(status.lifts)) if (R.norm(k) === n) return v;
+  for (const [k, v] of Object.entries(status.lifts)) { const m = R.norm(k); if (m && n && (m.includes(n) || n.includes(m))) return v; }
+  return null;
+}
+const statusFresh = () => status && status.fetched && (Date.now() - new Date(status.fetched)) < 12 * 3600e3;
+
+function drawBase() {
+  baseLayer.clearLayers(); liftLabels = [];
+  for (const r of data.runs) {
+    if (r.area) continue;
+    L.polyline(r.coords, { color: '#fff', weight: 6, opacity: .55, interactive: false }).addTo(baseLayer);
+    L.polyline(r.coords, { color: r.diffKnown ? COLORS[r.diff] : '#8a94a0', weight: 3, opacity: .95, dashArray: r.diff === 4 ? '6 5' : null, interactive: false }).addTo(baseLayer);
+  }
+  for (const l of data.lifts) {
+    const st = liftStatus(l), closed = st === 'closed';
+    const pl = L.polyline(l.coords, { color: closed ? '#8a94a0' : '#d7263d', weight: 3, dashArray: closed ? '5 6' : null, interactive: false }).addTo(baseLayer);
+    if (l.name) liftLabels.push(pl.bindTooltip(`<span class="up">${esc(l.name)}${st && st !== 'open' ? ' · ' + esc(ST_KO[st] || st) : ''}</span>`, { permanent: true, direction: 'center', className: 'lift-label' + (closed ? ' closed' : '') }));
+  }
+  for (const d of DINING) {
+    const t = PL.dining(graph, data, d);
+    if (t) L.marker(t.coord, { icon: icon(`<span class="pin up">🍴 ${esc(d.name)}</span>`, '', [0, 0]), interactive: false, keyboard: false }).addTo(baseLayer);
+  }
+  if (parking) L.marker(parking, { icon: icon(`<span class="pin up">🅿️ 내 차</span>`, '', [0, 0]), interactive: false, keyboard: false }).addTo(baseLayer);
+  toggleLabels();
+}
+function toggleLabels() { const show = map.getZoom() >= 15; liftLabels.forEach(p => show ? p.openTooltip() : p.closeTooltip()); }
+map.on('zoomend', toggleLabels);
+
+function drawRoute(guide) {
+  routeLayer.clearLayers(); manLayer.clearLayers(); passedLine = null;
+  const pts = guide.pts;
+  if (pts.length < 2) return;
+  L.polyline(pts, { color: '#fff', weight: 14, opacity: .95, interactive: false }).addTo(routeLayer);
+  for (const s of guide.steps) {
+    const seg = pts.filter((p, i) => guide.cum[i] >= s.start - 0.1 && guide.cum[i] <= s.end + 0.1);
+    if (seg.length < 2) continue;
+    const lift = s.kind === 'lift' || s.kind === 'liftdown';
+    L.polyline(seg, { color: lift ? '#d7263d' : s.kind === 'walk' ? '#6b7785' : s.kind === 'uphill' ? '#ff6d00' : COLORS[s.diff], weight: 9, dashArray: lift ? '2 12' : s.kind === 'walk' ? '6 8' : null, lineCap: 'round', interactive: false }).addTo(routeLayer);
+    if ((s.kind === 'run' || lift) && s.end - s.start > 120) {
+      const mid = guide.pointAt((s.start + s.end) / 2);
+      L.marker(mid, { icon: icon('', '', [0, 0]), interactive: false, keyboard: false }).bindTooltip(`<span class="up">${esc(s.name || (lift ? '리프트' : '이름 없는 코스'))}</span>`, { permanent: true, direction: 'center', className: 'run-label' }).addTo(routeLayer);
+    }
+  }
+  for (let a = 40; a < guide.total - 20; a += 70) {
+    L.marker(guide.pointAt(a), { icon: icon(`<div style="transform:rotate(${guide.bearingAt(a, 20)}deg)">${chevSvg}</div>`, 'chev', [18, 18]), interactive: false, keyboard: false }).addTo(routeLayer);
+  }
+  passedLine = L.polyline([], { color: '#8a94a0', weight: 9, opacity: .9, interactive: false }).addTo(routeLayer);
+}
+function drawManeuver(m) {
+  manLayer.clearLayers();
+  if (!m || !m.pt) return;
+  for (const a of m.alts || []) {
+    if (a.pts.length < 2) continue;
+    L.polyline(a.pts, { color: '#d7263d', weight: 6, opacity: .85, dashArray: '4 8', interactive: false }).addTo(manLayer);
+    L.marker(a.pts[a.pts.length - 1], { icon: icon('<div class="xmark">✕</div>', '', [26, 26]), interactive: false, keyboard: false }).addTo(manLayer);
+  }
+  if (m.kind !== 'arrive') L.marker(m.pt, { icon: icon(`<div style="transform:rotate(${m.outB}deg)">${arrowSvg('#ffb703', '#13202e')}</div>`, 'turnmark', [56, 56]), interactive: false, keyboard: false }).addTo(manLayer);
+  else L.marker(m.pt, { icon: icon('<span class="pin up">🏁 도착</span>', '', [0, 0]), interactive: false }).addTo(manLayer);
+}
+function drawMe(p, acc, head) {
+  if (!meMarker) {
+    meCircle = L.circle(p, { radius: acc, color: '#1f5fd6', weight: 1, fillOpacity: .12, interactive: false }).addTo(meLayer);
+    meMarker = L.marker(p, { icon: icon('', 'mepin', [34, 34]), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(meLayer);
+  }
+  meCircle.setLatLng(p).setRadius(acc);
+  meMarker.setLatLng(p);
+  const el = meMarker.getElement();
+  if (el) el.innerHTML = head == null
+    ? '<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="9" fill="#1f5fd6" stroke="#fff" stroke-width="4"/></svg>'
+    : `<div style="transform:rotate(${head}deg)"><svg viewBox="0 0 34 34"><path d="M17 3 L28 29 L17 23 L6 29 Z" fill="#1f5fd6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>`;
+}
+
+// ---------- voice & feedback ----------
+let voice = null;
+function pickVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find(v => /^ko/i.test(v.lang)) || null; renderReady(); }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(t, urgent) {
+  toast(t);
+  t = t.replace(/\s*→\s*/g, ', ').replace(/\s*·\s*/g, ', ');
+  if (muted || !('speechSynthesis' in window)) return;
+  if (urgent) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; if (voice) u.voice = voice; u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+let toastT = 0;
+function toast(t) {
+  const el = $('toast');
+  if (cur && !$('subbar').hidden) { el.style.top = ($('subbar').offsetTop + $('subbar').offsetHeight + 6) + 'px'; el.style.bottom = 'auto'; }
+  else { el.style.top = 'auto'; el.style.bottom = '12px'; } el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 4000); }
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cur) keepAwake(true); });
+
+// ---------- views ----------
+function show(v) {
+  view = v;
+  document.body.classList.toggle('nav', v === 'nav');
+  for (const id of ['vPlan', 'vNav', 'vMeal', 'vHome', 'vEat']) $(id).hidden = id !== 'v' + v[0].toUpperCase() + v.slice(1);
+  $('fPark').hidden = v === 'nav';
+  if (v === 'plan') renderPlan();
+}
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => show(cur ? 'nav' : 'plan'));
+
+function renderReady() {
+  const el = $('ready'); if (!el) return;
+  const t = store.get('tiles');
+  const chips = [
+    [!!data, data ? `코스 데이터 ✓` : '코스 데이터 없음'],
+    [!!(t && t.count), t && t.count ? `오프라인 지도 ✓` : '오프라인 지도 저장 안 됨'],
+    [!!voice, voice ? '한국어 음성 ✓' : '한국어 음성 확인 필요'],
+    [!!parking, parking ? '주차 위치 ✓' : '주차 위치 저장 전'],
+    [statusFresh(), status && status.fetched ? `리프트 상태 ${isoTime(status.fetched)}` : '리프트 상태 없음']
+  ];
+  el.innerHTML = chips.map(([ok, t]) => `<span class="chip ${ok ? 'ok' : (/지도|데이터/.test(t) ? 'bad' : '')}">${esc(t)}</span>`).join('');
+}
+function itemSub(it) {
+  if (it.meal) { const d = DINING.find(x => x.key === it.meal); return d ? d.desc : ''; }
+  if (it.home) return `${PLAN().base.label} · ${PLAN().homeBy}부터 하산 권장`;
+  const lifts = [it.ride, it.to && it.to.lift !== it.ride ? '→ ' + it.to.lift + ' 타는 곳' : ''].filter(Boolean).join(' ');
+  return (graph ? liftName(it.ride) : it.ride) + (it.to && it.to.lift && it.to.lift !== it.ride ? ` 타고 → ${graph ? liftName(it.to.lift) : it.to.lift} 타는 곳` : ' 타고 다시 아래로') + (it.repeat > 1 ? ` · ${it.repeat}바퀴` : '');
+}
+function liftName(key) { const le = graph && R.findLift(graph, key); return le ? le.lift.name : key; }
+function liftBadge(key) { const le = graph && R.findLift(graph, key); const st = le && liftStatus(le.lift); return st ? `<span class="st ${esc(st)}">${esc(ST_KO[st] || st)}</span>` : ''; }
+function renderPlan() {
+  document.querySelectorAll('[data-day]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.day === day));
+  const ps = planState(), items = PLAN().items;
+  $('planList').innerHTML = items.map((it, i) => `<li class="${i < ps.idx ? 'done' : ''}"><button data-i="${i}" ${i === ps.idx ? 'aria-current="step"' : ''}>
+    <span class="n">${i < ps.idx ? '✓' : i + 1}</span><span class="t">${esc(it.t)}${it.ride ? liftBadge(it.ride) : ''}<span class="s">${esc(itemSub(it))}</span></span></button></li>`).join('');
+  const it = items[ps.idx];
+  $('startBtn').textContent = it ? `▶ 안내 시작 · ${it.t}${it.repeat > 1 ? ` (${ps.lap + 1}/${it.repeat})` : ''}` : '오늘 계획 완료 · 처음부터 하려면 설정에서';
+  $('startBtn').disabled = !it;
+  if (graph) {
+    const lifts = graph.liftEnds.filter(l => l.lift.name).sort((a, b) => a.lift.name.localeCompare(b.lift.name));
+    const v = $('freeLift').value;
+    $('freeLift').innerHTML = lifts.map(l => `<option value="${esc(l.lift.name)}">${esc(l.lift.name)}${liftStatus(l.lift) === 'closed' ? ' (운휴)' : ''}</option>`).join('');
+    if (v) $('freeLift').value = v;
+  }
+  renderReady();
+}
+$('planList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const ps = planState(); ps.idx = +b.dataset.i; ps.lap = 0; savePlan(ps); renderPlan();
+});
+document.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { day = +b.dataset.day; store.set('day', day); renderPlan(); });
+document.querySelectorAll('#diffSeg button').forEach(b => {
+  b.setAttribute('aria-pressed', +b.dataset.d === maxDiff);
+  b.onclick = () => { maxDiff = +b.dataset.d; store.set('maxDiff', maxDiff); document.querySelectorAll('#diffSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+});
+
+// ---------- guidance ----------
+function gpsStartKey() {
+  if (!me || Date.now() - lastFixT > 120000) return null;
+  const n = R.nearestNode(graph, me, 300);
+  return n ? n.key : null;
+}
+function ctx(extra) { return Object.assign({ startKey: gpsStartKey(), maxDiff, parking, plan: PLAN() }, extra || {}); }
+
+function intro(kind, item, res) {
+  const d = N.describeRoute(res.guide);
+  const parts = [];
+  if (kind === 'plan' || kind === 'free') {
+    const ps = planState();
+    parts.push(item.t + (item.repeat > 1 && kind === 'plan' ? `, ${ps.lap + 1}번째` : ''));
+  } else if (kind === 'meal') parts.push(`${res.end.label}로 점심 먹으러 가요`);
+  else parts.push('주차장으로 하산해요');
+  if (d.lifts.length) parts.push(`${d.lifts.join(', ')} 타고`);
+  if (d.runs.length) parts.push(`${d.runs.slice(0, 3).join(', ')}로 내려가요`);
+  if (d.downs.length) parts.push(`${d.downs.join(', ')} 타고 내려가요`);
+  parts.push(`약 ${res.minutes}분`);
+  return parts.join('. ') + '.' + (res.note ? ' ' + res.note : '');
+}
+
+function startGuide(kind, item, extraCtx) {
+  if (!graph) { toast('코스 데이터가 아직 없어요. 인터넷이 될 때 앱을 열어주세요.'); return false; }
+  const res = PL.routeFor(graph, data, item, ctx(extraCtx));
+  if (res.error) {
+    if (res.closed && kind === 'plan') { speak(res.error, true); advancePlan(); return false; }
+    toast(res.error); speak(res.error, true); return false;
+  }
+  cur = { kind, item, res, tracker: new N.Tracker(res.guide), lastReroute: 0, arrived: false };
+  drawRoute(res.guide);
+  show('nav'); renderNav(); keepAwake(true);
+  setFollow(true); if (map.getZoom() < 16) map.setZoom(16, { animate: false });
+  const p = demo ? res.guide.pts[0] : me;
+  if (p) camera(p, res.guide.bearingAt(0, 60)); else fit(L.latLngBounds(res.guide.pts));
+  drawManeuver(res.guide.maneuvers[0]); renderBanner({ next: res.guide.maneuvers[0], toNext: res.guide.maneuvers[0].along, remaining: res.guide.total });
+  speak(intro(kind, item, res), true);
+  if (demo) demo.reset(res.guide);
+  return true;
+}
+function stopGuide() {
+  cur = null; routeLayer.clearLayers(); manLayer.clearLayers();
+  $('banner').hidden = true; $('subbar').hidden = true;
+  keepAwake(false); setFollow(false); if (demo) demo.stop();
+  show('plan');
+}
+function startPlanCurrent() {
+  const ps = planState(), it = PLAN().items[ps.idx];
+  if (!it) { speak('오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; }
+  if (it.meal && ps.mealDone) { advancePlan(); return; }
+  startGuide(it.home ? 'home' : it.meal ? 'meal' : 'plan', it);
+}
+function advancePlan() {
+  const ps = planState(); ps.idx++; ps.lap = 0; savePlan(ps);
+  const it = PLAN().items[ps.idx];
+  if (!it) { speak('오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; }
+  speak(`다음, ${it.t}.`);
+  startPlanCurrent();
+}
+const pastHomeBy = () => { const [h, m] = PLAN().homeBy.split(':').map(Number); const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
+
+function onArrive() {
+  const { kind, item, res } = cur;
+  buzz([200, 100, 200]);
+  if (kind === 'home') {
+    speak(`${res.end.label}에 도착했어요. ${res.end.walk > 30 ? `차까지 ${N.spokenDist(res.end.walk)} 정도 걸어가세요. ` : ''}오늘 수고했어요!`, true);
+    const ps = planState(); ps.idx = PLAN().items.length; savePlan(ps);
+    stopGuide(); return;
+  }
+  if (kind === 'meal') {
+    const ps = planState(); ps.mealDone = true;
+    if (PLAN().items[ps.idx] && PLAN().items[ps.idx].meal) { ps.idx++; ps.lap = 0; }
+    savePlan(ps);
+    const d = res.dining;
+    cur = null; routeLayer.clearLayers(); manLayer.clearLayers(); $('banner').hidden = true; $('subbar').hidden = true;
+    keepAwake(false); setFollow(false); if (demo) demo.stop();
+    $('eatTitle').textContent = `${res.end.label} 도착 · 식사 중`;
+    $('eatNote').textContent = d && d.hours ? `영업 ${PL.fmtH(d.hours[0])}–${PL.fmtH(d.hours[1])} (공식 사이트 기준). 다음: ${(PLAN().items[ps.idx] || {}).t || '하산'}` : '';
+    show('eat');
+    speak(`${res.end.label}에 도착했어요. 맛있게 드세요. 다 드시면 식사 끝을 눌러주세요.`, true);
+    return;
+  }
+  if (kind === 'free') { speak('한 바퀴 끝났어요. 한 번 더 하려면 한 번 더를 눌러주세요.', true); cur.arrived = true; return; }
+  // plan lap
+  const ps = planState();
+  if (!demo && pastHomeBy() && !ps.homeAsked) {
+    ps.homeAsked = true; savePlan(ps);
+    speak(`${PLAN().homeBy}이 지났어요. 리프트가 4시에 닫히니 하산 안내를 시작할게요. 더 타려면 다음 단계를 누르세요.`, true);
+    startGuide('home', { home: true, t: '하산' }); return;
+  }
+  ps.lap++;
+  if (ps.lap < (item.repeat || 1)) { savePlan(ps); startGuide('plan', item); return; }
+  advancePlan();
+}
+
+function reroute() {
+  cur.lastReroute = Date.now();
+  const n = me && R.nearestNode(graph, me, 300);
+  const rr = n && PL.rerouteFrom(graph, cur.res, n.key, cur.tracker.along, maxDiff);
+  if (!rr) { speak('경로를 벗어났어요. 가까운 코스로 돌아가 주세요.', true); return; }
+  cur.res = rr; cur.tracker = new N.Tracker(rr.guide); drawRoute(rr.guide);
+  speak(`경로를 다시 찾았어요. ${rr.guide.maneuvers[0].text}.`, true);
+}
+
+function renderBanner(o) {
+  const m = o.next; if (!m) return;
+  $('banner').hidden = false;
+  let rot = 0, svg;
+  if (m.kind === 'board') svg = '<svg viewBox="0 0 40 40"><path d="M6 30 L34 8" stroke="#fff" stroke-width="3"/><rect x="14" y="17" width="10" height="12" rx="2" fill="#ffb703"/><path d="M19 19 V12" stroke="#fff" stroke-width="2"/></svg>';
+  else if (m.kind === 'arrive') svg = '<svg viewBox="0 0 40 40"><path d="M10 36 V5" stroke="#fff" stroke-width="3"/><path d="M11 6 H32 L27 13 L32 20 H11 Z" fill="#ffb703"/></svg>';
+  else if (m.kind === 'download') { svg = arrowSvg('#ffb703', '#fff'); rot = 180; }
+  else {
+    svg = arrowSvg('#ffb703', '#fff');
+    const dlt = Math.max(-150, Math.min(150, m.delta || 0));       // same direction as the arrow on the map
+    rot = m.pos && Math.abs(dlt) < 30 ? { left: -35, right: 35, middle: 0 }[m.pos] : dlt;
+  }
+  $('bArrow').innerHTML = svg; $('bArrow').firstChild.style.transform = `rotate(${rot}deg)`;
+  $('bDist').textContent = o.toNext < 15 ? '지금' : km(Math.round(o.toNext / 10) * 10);
+  $('bText').textContent = m.text;
+  $('bWarn').textContent = m.warn ? '⚠ ' + m.warn : (m.detail || '');
+  $('banner').style.borderLeftColor = m.diff ? COLORS[m.diff] : '#d7263d';
+  const sb = $('subbar');
+  const g0 = cur && cur.tracker.g, eta = new Date(Date.now() + (cur ? cur.res.minutes * 60000 * ((o.remaining || 0) / ((g0 && g0.total) || 1)) : 0));
+  sb.textContent = `${cur ? cur.res.end.label : ''} · 남은 ${km(o.remaining || 0)} · 도착 약 ${hhmm(eta)}${o.offRoute ? ' · 경로 이탈' : ''}`;
+  sb.hidden = false;
+  sb.style.top = ($('banner').offsetTop + $('banner').offsetHeight + 6) + 'px';
+}
+function renderNav() {
+  if (!cur) return;
+  const { kind, item, res } = cur, ps = planState();
+  $('navTitle').textContent = kind === 'plan' ? `${ps.idx + 1}/${PLAN().items.length} · ${item.t}${item.repeat > 1 ? ` (${ps.lap + 1}/${item.repeat}바퀴)` : ''}` : kind === 'meal' ? `점심 · ${res.end.label}` : kind === 'home' ? '하산 · 주차장으로' : `자유 코스 · ${item.t}`;
+  const d = N.describeRoute(res.guide);
+  $('navInfo').textContent = [d.lifts.length ? '리프트: ' + d.lifts.join(' → ') : '', d.runs.length ? '코스: ' + d.runs.join(' → ') : '', d.downs.length ? '타고 하산: ' + d.downs.join(', ') : '', `약 ${res.minutes}분`].filter(Boolean).join(' · ');
+  $('navSteps').innerHTML = res.guide.maneuvers.map(m => `<li>${esc(m.text)}${m.warn ? ` <span class="warn">${esc(m.warn)}</span>` : ''}</li>`).join('');
+  $('againBtn').hidden = kind === 'meal' || kind === 'home';
+  $('nextBtn').hidden = kind !== 'plan' && kind !== 'home';
+  $('nextBtn').textContent = kind === 'home' ? '하산 취소 · 계획 계속' : '다음 단계';
+}
+
+// ---------- GPS ----------
+function onFix(p, acc, speed, head) {
+  me = p; meAcc = acc || 30; lastFixT = Date.now(); meSpeed = speed || 0; meHeading = head;
+  if (!cur) { drawMe(p, meAcc, meSpeed > 1 && head != null ? head : null); if (follow) camera(p, 0); return; }
+  const o = cur.tracker.update(p, meAcc, meSpeed);
+  drawMe(p, meAcc, o.bearing);
+  if (o.offRoute && !cur.arrived) {
+    renderBanner(o);
+    if (Date.now() - cur.lastReroute > 12000) reroute();
+    return;
+  }
+  if (passedLine) passedLine.setLatLngs(cur.tracker.g.pts.filter((q, i) => cur.tracker.g.cum[i] <= o.along).concat([o.snapped]));
+  if (cur._man !== o.next) { cur._man = o.next; drawManeuver(o.next); }
+  renderBanner(o);
+  camera(o.dist < 40 ? o.snapped : p, o.bearing);
+  if (o.speak.length) speak(o.speak[o.speak.length - 1], true);
+  if (o.buzz) buzz(o.buzz);
+  if (o.arrived && !cur.arrived) { cur.arrived = true; setTimeout(onArrive, 1500); }
+}
+if ('geolocation' in navigator) {
+  navigator.geolocation.watchPosition(pos => {
+    if (demo && demo.on) return;
+    const c = pos.coords;
+    onFix([c.latitude, c.longitude], c.accuracy, c.speed, c.heading);
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+
+// ---------- demo (simulated ride along the route) ----------
+demo = null;
+function makeDemo() {
+  const d = { on: true, guide: null, along: 0, timer: null };
+  d.reset = g => { d.guide = g; d.along = 0; };
+  d.stop = () => { d.on = false; clearInterval(d.timer); demo = null; $('demoBtn').textContent = '모의 주행 (현재 계획)'; };
+  d.timer = setInterval(() => {
+    if (!cur || !d.guide) return;
+    const st = d.guide.steps.find(s => d.along >= s.start && d.along < s.end) || {};
+    const v = st.kind === 'lift' || st.kind === 'liftdown' ? 5 : st.kind === 'walk' ? 2 : 9;
+    d.along = Math.min(d.guide.total + 30, d.along + v * 0.2 * 10);  // 10x speed
+    const p = d.guide.pointAt(d.along);
+    onFix([p[0] + (Math.random() - .5) * 0.00005, p[1] + (Math.random() - .5) * 0.00006], 8, v, null);
+  }, 200);
+  return d;
+}
+
+// ---------- buttons ----------
+$('startBtn').onclick = () => startPlanCurrent();
+$('freeBtn').onclick = () => { const n = $('freeLift').value; if (n) startGuide('free', { t: n + ' 한 바퀴', ride: n, to: { lift: n } }); };
+$('againBtn').onclick = () => { if (cur) startGuide(cur.kind, cur.item); };
+$('nextBtn').onclick = () => {
+  if (!cur) return;
+  if (cur.kind === 'home') { startPlanCurrent(); return; }
+  const ps = planState(); ps.lap = 0; savePlan(ps); advancePlan();
+};
+$('stopBtn').onclick = () => { speechSynthesis && speechSynthesis.cancel(); stopGuide(); };
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '음성 꺼짐' : '음성 켜짐'; $('muteBtn').setAttribute('aria-pressed', muted); if (muted) speechSynthesis.cancel(); };
+$('fFollow').onclick = () => {
+  if (follow) { setFollow(false); return; }
+  if (!me && !cur) { toast('아직 위치를 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.'); return; }
+  setFollow(true);
+  if (follow) { map.setZoom(cur ? 16 : Math.max(map.getZoom(), 15)); if (cur) { const o = cur.tracker; camera(me || o.g.pts[0], o.g.bearingAt(o.along, 40)); } else camera(me, 0); }
+};
+$('fIn').onclick = () => { map.setZoom(map.getZoom() + 1); if (follow && cur) camera(me || cur.tracker.g.pointAt(cur.tracker.along), cur.tracker.g.bearingAt(cur.tracker.along, 40)); };
+$('fOut').onclick = () => { map.setZoom(map.getZoom() - 1); if (follow && cur) camera(me || cur.tracker.g.pointAt(cur.tracker.along), cur.tracker.g.bearingAt(cur.tracker.along, 40)); };
+map.on('dragstart', () => { if (follow && !cur) setFollow(false); });
+$('fPark').onclick = () => {
+  if (!me) { toast('위치를 잡은 뒤 다시 눌러주세요.'); return; }
+  parking = me.slice(); store.set('parking', parking); if (data) drawBase(); renderReady();
+  toast('지금 위치를 주차 위치로 저장했어요.');
+};
+$('clearParkBtn').onclick = () => { parking = null; store.set('parking', null); if (data) drawBase(); renderReady(); };
+$('resetBtn').onclick = () => { savePlan({ date: today(), idx: 0, lap: 0, mealDone: false }); renderPlan(); };
+$('voiceBtn').onclick = () => {
+  speak('음성 안내 테스트. 200미터 앞, 갈림길에서 왼쪽 길, 리지 런. 오른쪽은 상급 코스.', true);
+  toast(voice ? `음성: ${voice.name}` : '한국어 음성이 없어요. 휴대폰 설정에서 Google 음성 엔진의 한국어를 설치하세요.');
+};
+$('demoBtn').onclick = () => {
+  if (demo) { demo.stop(); stopGuide(); return; }
+  me = null; demo = makeDemo(); $('demoBtn').textContent = '모의 주행 끄기';
+  $('settings').open = false;
+  startPlanCurrent();
+};
+let pressT = 0;
+$('pocketBtn').onclick = () => { $('pocket').hidden = false; keepAwake(true); };
+$('pocket').addEventListener('pointerdown', () => { pressT = setTimeout(() => { $('pocket').hidden = true; }, 2000); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('pocket').addEventListener(ev, () => clearTimeout(pressT)));
+
+function openMeal() {
+  if (!graph) { toast('코스 데이터가 아직 없어요.'); return; }
+  const now = new Date(), c = ctx();
+  const rows = DINING.map(d => {
+    const res = PL.routeFor(graph, data, { meal: d.key, t: d.name }, c);
+    return { d, res, open: PL.isOpenAt(d, now) };
+  }).filter(x => !x.res.error || x.res.error)
+    .sort((a, b) => (a.res.error ? 1e9 : a.res.minutes) - (b.res.error ? 1e9 : b.res.minutes));
+  $('mealNote').textContent = c.startKey ? '지금 위치에서 가까운 순서예요.' : 'GPS가 스키장 밖이라 시간은 계산하지 못했어요.';
+  $('mealList').innerHTML = rows.map((x, i) => {
+    const d = x.d, info = x.res.error ? '' : (() => { const s = N.describeRoute(x.res.guide); return `약 ${x.res.minutes}분` + (s.lifts.length ? ` · ${s.lifts.join(' → ')} 타고` : '') + (s.runs.length ? ` · ${s.runs.slice(0, 2).join(' → ')}` : ''); })();
+    const hours = d.hours ? `영업 ${PL.fmtH(d.hours[0])}–${PL.fmtH(d.hours[1])}${x.open === false ? ' · 지금 닫힘' : ''}` : '';
+    return `<li><b>${esc(d.name)}</b> <span class="chip">${d.side === 'CA' ? '캘리포니아' : '네바다'}</span><div class="meta">${esc(d.desc)}${hours ? ' · ' + esc(hours) : ''}</div>
+      <div class="meta">${esc(info || x.res.error || '')}</div>${x.res.error && !c.startKey ? '' : `<button class="btn dark" data-meal="${esc(d.key)}">여기로 안내</button>`}</li>`;
+  }).join('');
+  show('meal');
+}
+$('mealList').addEventListener('click', e => {
+  const b = e.target.closest('[data-meal]'); if (!b) return;
+  const d = DINING.find(x => x.key === b.dataset.meal);
+  startGuide('meal', { meal: d.key, t: '점심 · ' + d.name });
+});
+$('mealBtn').onclick = openMeal; $('navMealBtn').onclick = openMeal;
+
+function openHome() {
+  if (!graph) { toast('코스 데이터가 아직 없어요.'); return; }
+  const c = ctx();
+  const res = PL.routeFor(graph, data, { home: true, t: '하산' }, c);
+  let html;
+  if (res.error) html = `<p class="warn">${esc(res.error)}</p>`;
+  else {
+    const s = N.describeRoute(res.guide), eta = new Date(Date.now() + res.minutes * 60000), late = eta.getHours() * 60 + eta.getMinutes() > 15 * 60 + 50;
+    html = `<p><b>${esc(res.end.label)}</b>까지 약 ${res.minutes}분 · 지금 출발하면 ${hhmm(eta)} 도착</p>
+      <ul class="note">${s.lifts.length ? `<li>탈 리프트: ${esc(s.lifts.join(' → '))}</li>` : ''}${s.downs.length ? `<li>타고 내려가기: ${esc(s.downs.join(', '))}</li>` : ''}${s.runs.length ? `<li>코스: ${esc(s.runs.join(' → '))}</li>` : ''}</ul>
+      <p class="note">${esc(SKI_PLANS.LIFT_HOURS)}. 계획상 ${esc(PLAN().homeBy)}부터 하산 권장.</p>
+      ${late ? '<p class="warn">도착이 리프트 마감 직전이에요. 바로 출발하세요.</p>' : ''}
+      ${parking ? '' : `<p class="note">저장된 주차 위치가 없어서 ${esc(PLAN().base.label)}로 안내해요.</p>`}`;
+  }
+  $('homeBody').innerHTML = html; $('homeGo').disabled = !!res.error;
+  show('home');
+}
+$('homeBtn').onclick = openHome; $('navHomeBtn').onclick = openHome; $('eatHome').onclick = openHome;
+$('homeGo').onclick = () => startGuide('home', { home: true, t: '하산' });
+$('eatDone').onclick = () => { show('plan'); startPlanCurrent(); };
+
+// ---------- data ----------
+async function getJSON(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function saveRaw(raw) { try { const c = await caches.open('skinav-data'); await c.put('osm-saved.json', new Response(JSON.stringify(raw))); } catch (e) {} }
+async function savedRaw() { try { const c = await caches.open('skinav-data'); const r = await c.match('osm-saved.json'); return r ? await r.json() : null; } catch (e) { return null; } }
+function rebuildGraph() {
+  if (!data) return;
+  const closed = new Set();
+  if (statusFresh()) for (const l of data.lifts) if (liftStatus(l) === 'closed') closed.add(l.id);
+  graph = R.build(data, { closed });
+  drawBase(); renderPlan();
+}
+function load(raw, meta, fitIt) {
+  const d = R.parse(raw);
+  if (!d.lifts.length) return false;
+  data = d; store.set('meta', meta);
+  rebuildGraph();
+  $('dataInfo').textContent = `코스 데이터 ${isoTime(meta.fetched)} · 리프트 ${data.lifts.length}, 코스 ${data.runs.length}`;
+  if (fitIt && !cur) fit(L.latLngBounds(data.lifts.flatMap(l => l.coords)));
+  return true;
+}
+async function refreshData(force) {
+  try {
+    const raw = await getJSON('data/osm.json'), meta = { fetched: raw.fetched || new Date().toISOString() }, old = store.get('meta');
+    if (force || !data || !old || old.fetched !== meta.fetched) { if (load(raw, meta, !data)) { saveRaw(raw); if (force) toast('코스 데이터를 최신으로 받았어요.'); } }
+  } catch (e) {
+    if (!data && navigator.onLine) return overpass(HEAVENLY);
+    if (force) toast('코스 데이터를 받지 못했어요.');
+  }
+}
+async function overpass(b) {
+  const q = `[out:json][timeout:90];(way["aerialway"](${b});way["piste:type"="downhill"](${b}););out geom;relation["piste:type"="downhill"](${b});out body;nwr["name"~"Lodge"](${b});out center;nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub|food_court)$"](${b});out center;nwr["amenity"="parking"](${b});out center;`;
+  toast('코스 데이터 받는 중… (수십 초)');
+  for (const s of SERVERS) {
+    try {
+      const res = await fetch(s, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      if (!res.ok) throw new Error(res.status);
+      const raw = await res.json(), meta = { fetched: new Date().toISOString() };
+      if (load(raw, meta, true)) { saveRaw(raw); toast('코스 데이터를 저장했어요.'); return; }
+    } catch (e) { /* try next */ }
+  }
+  toast('코스 데이터를 받지 못했어요.');
+}
+async function refreshStatus(showMsg) {
+  let s = null;
+  try { s = await getJSON('data/status.json'); } catch (e) {}
+  if (!s || !s.lifts || !Object.keys(s.lifts).length) {
+    try { const j = await getJSON('https://liftie.info/api/resort/heavenly'); const l = j && j.lifts && j.lifts.status; if (l && Object.keys(l).length) s = { fetched: new Date().toISOString(), lifts: l }; } catch (e) {}
+  }
+  if (s && s.lifts && Object.keys(s.lifts).length) {
+    status = s; store.set('status', s);
+    if (data && !cur) rebuildGraph();
+    if (showMsg) toast(`리프트 상태 ${isoTime(s.fetched)} 기준으로 업데이트했어요.`);
+  } else if (showMsg) toast('리프트 상태를 받지 못했어요. 공식 페이지에서 확인하세요.');
+  renderPlan();
+}
+$('statusBtn').onclick = () => refreshStatus(true);
+$('dataBtn').onclick = () => refreshData(true);
+
+$('tilesBtn').onclick = async () => {
+  let list;
+  try { list = await getJSON('tiles/index.json'); } catch (e) { toast('지도 타일 목록을 받지 못했어요. 인터넷 연결을 확인하세요.'); return; }
+  const tiles = list.tiles || [], prog = $('tilesProg'), cache = await caches.open('skinav-tiles');
+  prog.hidden = false; prog.max = tiles.length; prog.value = 0;
+  let i = 0, ok = 0;
+  const worker = async () => {
+    while (i < tiles.length) {
+      const t = tiles[i++], url = `tiles/${t}.jpg`;
+      try { if (!(await cache.match(url))) { const r = await fetch(url); if (r.ok) await cache.put(url, r); } ok++; } catch (e) {}
+      prog.value++;
+      $('tilesBtn').textContent = `오프라인 지도 저장 중 ${prog.value}/${tiles.length}`;
+    }
+  };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
+  store.set('tiles', { count: ok, at: new Date().toISOString() });
+  $('tilesBtn').textContent = `오프라인 지도 저장됨 (${ok}장)`; prog.hidden = true; renderReady();
+  toast(ok === tiles.length ? '오프라인 지도를 모두 저장했어요.' : `지도 ${tiles.length - ok}장은 저장하지 못했어요. 다시 눌러주세요.`);
+};
+
+// ---------- boot ----------
+sizeMap();
+renderPlan(); show('plan');
+savedRaw().then(raw => { if (raw && !data) load(raw, store.get('meta') || {}, true); })
+  .then(() => refreshData(false)).then(() => refreshStatus(false));
+addEventListener('online', () => refreshStatus(false));
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__app = { get cur() { return cur; }, get graph() { return graph; }, onFix, startGuide, openMeal, openHome };
+}
+</script>
+</body>
+</html>
