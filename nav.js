@@ -258,6 +258,10 @@
       if (s.d > 45) { const s2 = this.snap(p, this.along - 300, Infinity, 30); if (s2.d < s.d && s2.d < 35) s = s2; }
       const thr = Math.max(45, (acc || 20) * 1.3);
       if (s.d > thr) this.off++; else { this.off = 0; if (s.along > this.along - 25) this.along = Math.max(this.along - 25, s.along); }
+      // Near the finish the route often doubles back on itself (run end -> lift station), and the
+      // snap can stay on the earlier stretch. Count it as arrived when we are at the end point.
+      const endPt = G.pts[G.pts.length - 1];
+      if (R.dist(p, endPt) <= Math.max(25, Math.min(acc || 25, 40)) && this.along >= G.total - 250) { this.along = G.total; this.off = 0; }
       out.offRoute = this.off >= 3;
       out.dist = s.d; out.along = this.along; out.remaining = Math.max(0, G.total - this.along);
       out.snapped = G.pointAt(this.along);

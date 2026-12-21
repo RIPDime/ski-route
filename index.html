@@ -478,6 +478,7 @@ function intro(kind, item, res) {
 }
 
 function startGuide(kind, item, extraCtx) {
+  closeChoice();
   if (!graph) { toast('코스 데이터가 아직 없어요. 인터넷이 될 때 앱을 열어주세요.'); return false; }
   const res = PL.routeFor(graph, data, item, ctx(extraCtx));
   if (res.error) {
@@ -498,6 +499,7 @@ function startGuide(kind, item, extraCtx) {
   return true;
 }
 function stopGuide() {
+  closeChoice();
   if (NATIVE) NATIVE.stopGuidance();
   cur = null; routeLayer.clearLayers(); manLayer.clearLayers();
   $('banner').hidden = true; $('subbar').hidden = true;
@@ -517,8 +519,45 @@ function advancePlan() {
   speak(`다음, ${it.t}.`);
   startPlanCurrent();
 }
+// After a lap: choose "ride again" or "next step" without looking (volume buttons in the app).
+let choice = null;
+const KEYS = () => !!(NATIVE && NATIVE.listenKeys);
+function offerChoice(o) {
+  closeChoice();
+  choice = Object.assign({ deadline: Date.now() + 15000 }, o);
+  if (KEYS()) NATIVE.listenKeys(true);
+  const how = KEYS() ? '볼륨 올림은 한 번 더, 볼륨 내림은 다음 코스예요.' : '화면에서 한 번 더나 다음 단계를 누를 수 있어요.';
+  speak(`${o.text} ${how} 15초 뒤에는 ${o.def === 'again' ? '한 번 더' : o.nextLabel} 안내를 시작해요.`, true);
+  choice.timer = setTimeout(() => resolveChoice(0), 15500);
+  renderChoice();
+}
+function closeChoice() {
+  if (!choice) return;
+  clearTimeout(choice.timer); choice = null;
+  if (KEYS()) NATIVE.listenKeys(false);
+}
+function resolveChoice(dir) {
+  if (!choice) return;
+  const c = choice; closeChoice();
+  const go = dir > 0 ? c.again : dir < 0 ? c.next : (c.def === 'again' ? c.again : c.next);
+  if (dir) buzz(dir > 0 ? [80] : [80, 80, 80]);
+  go();
+}
+function renderChoice() {
+  if (!choice) return;
+  const secs = Math.max(0, Math.ceil((choice.deadline - Date.now()) / 1000));
+  $('banner').hidden = false;
+  $('bArrow').innerHTML = '<svg viewBox="0 0 40 40"><path d="M20 4 L31 16 H9 Z" fill="#ffb703"/><path d="M20 36 L31 24 H9 Z" fill="#fff"/></svg>';
+  $('bDist').textContent = '선택';
+  $('bText').textContent = KEYS() ? `볼륨↑ 한 번 더 · 볼륨↓ ${choice.nextLabel}` : `한 번 더 / ${choice.nextLabel}`;
+  $('bWarn').textContent = `${secs}초 뒤 자동: ${choice.def === 'again' ? '한 번 더' : choice.nextLabel}`;
+  if (NATIVE) NATIVE.status(`볼륨↑ 한 번 더 · 볼륨↓ ${choice.nextLabel} (${secs}초)`);
+}
+window.__volKey = dir => { if (choice) resolveChoice(dir); };
 const pastHomeBy = () => { const [h, m] = PLAN().homeBy.split(':').map(Number); const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= h * 60 + m; };
 
+// Runs once per arrival, from a timer or the next GPS fix (timers are slow with the screen off).
+function fireArrive() { if (cur && cur.arrived && !cur.arriveDone) { cur.arriveDone = true; onArrive(); } }
 function onArrive() {
   const { kind, item, res } = cur;
   buzz([200, 100, 200]);
@@ -541,17 +580,28 @@ function onArrive() {
     speak(`${res.end.label}에 도착했어요. 맛있게 드세요. 다 드시면 식사 끝을 눌러주세요.`, true);
     return;
   }
-  if (kind === 'free') { speak('한 바퀴 끝났어요. 한 번 더 하려면 한 번 더를 눌러주세요.', true); cur.arrived = true; return; }
+  if (kind === 'free') {
+    offerChoice({ text: '한 바퀴 끝났어요.', def: 'again', nextLabel: '계획으로 돌아가기',
+      again: () => startGuide('free', item), next: () => startPlanCurrent() });
+    return;
+  }
   // plan lap
   const ps = planState();
+  ps.lap++; savePlan(ps);
   if (!demo && pastHomeBy() && !ps.homeAsked) {
     ps.homeAsked = true; savePlan(ps);
-    speak(`${PLAN().homeBy}이 지났어요. 리프트가 4시에 닫히니 하산 안내를 시작할게요. 더 타려면 다음 단계를 누르세요.`, true);
-    startGuide('home', { home: true, t: '하산' }); return;
+    offerChoice({ text: `도착했어요. ${PLAN().homeBy}이 지났고 리프트는 4시에 닫혀요.`, def: 'next', nextLabel: '하산',
+      again: () => startGuide('plan', item), next: () => startGuide('home', { home: true, t: '하산' }) });
+    return;
   }
-  ps.lap++;
-  if (ps.lap < (item.repeat || 1)) { savePlan(ps); startGuide('plan', item); return; }
-  advancePlan();
+  const rep = item.repeat || 1, nxt = PLAN().items[ps.idx + 1];
+  const nextLabel = nxt ? nxt.t : '하산';
+  offerChoice({
+    text: ps.lap < rep ? `도착했어요. 계획은 ${rep}바퀴 중 ${ps.lap + 1}번째예요.` : `도착했어요. 다음은 ${nextLabel}.`,
+    def: ps.lap < rep ? 'again' : 'next', nextLabel: '다음 코스',
+    again: () => startGuide('plan', item),
+    next: () => { const s = planState(); s.idx++; s.lap = 0; savePlan(s); const it = PLAN().items[s.idx]; if (!it) { speak('오늘 계획을 모두 마쳤어요.', true); stopGuide(); return; } startPlanCurrent(); }
+  });
 }
 
 function reroute() {
@@ -603,6 +653,8 @@ function renderNav() {
 function onFix(p, acc, speed, head) {
   me = p; meAcc = acc || 30; lastFixT = Date.now(); meSpeed = speed || 0; meHeading = head;
   if (!cur) { drawMe(p, meAcc, meSpeed > 1 && head != null ? head : null); if (follow) camera(p, 0); return; }
+  if (choice) { if (Date.now() > choice.deadline) { resolveChoice(0); return; } drawMe(p, meAcc, null); renderChoice(); return; }
+  if (cur.arrived) { if (Date.now() - cur.arrivedAt > 1500) fireArrive(); return; }
   const o = cur.tracker.update(p, meAcc, meSpeed);
   drawMe(p, meAcc, o.bearing);
   if (o.offRoute && !cur.arrived) {
@@ -616,7 +668,7 @@ function onFix(p, acc, speed, head) {
   camera(o.dist < 40 ? o.snapped : p, o.bearing);
   if (o.speak.length) speak(o.speak[o.speak.length - 1], true);
   if (o.buzz) buzz(o.buzz);
-  if (o.arrived && !cur.arrived) { cur.arrived = true; setTimeout(onArrive, 1500); }
+  if (o.arrived && !cur.arrived) { cur.arrived = true; cur.arrivedAt = Date.now(); setTimeout(fireArrive, 1500); }
 }
 if (NATIVE) {
   window.__nativeFix = (lat, lon, acc, spd, brg) => {
@@ -640,23 +692,28 @@ demo = null;
 function makeDemo() {
   const d = { on: true, guide: null, along: 0, timer: null };
   d.reset = g => { d.guide = g; d.along = 0; };
-  d.stop = () => { d.on = false; clearInterval(d.timer); demo = null; $('demoBtn').textContent = '모의 주행 (현재 계획)'; };
-  d.timer = setInterval(() => {
+  d.stop = () => { d.on = false; clearInterval(d.timer); if (NATIVE && NATIVE.stopTicker) NATIVE.stopTicker(); window.__tick = null; demo = null; $('demoBtn').textContent = '모의 주행 (현재 계획)'; };
+  const step = () => {
+    if (choice && Date.now() > choice.deadline) { resolveChoice(0); return; }
+    if (choice) { renderChoice(); return; }
     if (!cur || !d.guide) return;
     const st = d.guide.steps.find(s => d.along >= s.start && d.along < s.end) || {};
     const v = st.kind === 'lift' || st.kind === 'liftdown' ? 5 : st.kind === 'walk' ? 2 : 9;
     d.along = Math.min(d.guide.total + 30, d.along + v * 0.2 * 10);  // 10x speed
     const p = d.guide.pointAt(d.along);
     onFix([p[0] + (Math.random() - .5) * 0.00005, p[1] + (Math.random() - .5) * 0.00006], 8, v, null);
-  }, 200);
+  };
+  if (NATIVE && NATIVE.startTicker) { window.__tick = step; NATIVE.startTicker(200); }
+  else d.timer = setInterval(step, 200);
   return d;
 }
 
 // ---------- buttons ----------
 $('startBtn').onclick = () => startPlanCurrent();
 $('freeBtn').onclick = () => { const n = $('freeLift').value; if (n) startGuide('free', { t: n + ' 한 바퀴', ride: n, to: { lift: n } }); };
-$('againBtn').onclick = () => { if (cur) startGuide(cur.kind, cur.item); };
+$('againBtn').onclick = () => { if (choice) { resolveChoice(1); return; } if (cur) startGuide(cur.kind, cur.item); };
 $('nextBtn').onclick = () => {
+  if (choice) { resolveChoice(-1); return; }
   if (!cur) return;
   if (cur.kind === 'home') { startPlanCurrent(); return; }
   const ps = planState(); ps.lap = 0; savePlan(ps); advancePlan();

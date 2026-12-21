@@ -19,7 +19,7 @@ final class Bridge {
         Speaker.get(c);   // start loading the voice early
     }
 
-    @JavascriptInterface public String version() { return "1"; }
+    @JavascriptInterface public String version() { return "2"; }
 
     @JavascriptInterface public void speak(String text, boolean urgent) { Speaker.get(app).speak(text, urgent); }
 
@@ -54,6 +54,13 @@ final class Bridge {
     @JavascriptInterface public void stopGuidance() { NavService.stop(app); }
 
     @JavascriptInterface public void status(String text) { NavService.update(app, text); }
+
+    /** While on, volume up/down call window.__volKey(+1 / -1) instead of changing the volume. */
+    @JavascriptInterface public void listenKeys(boolean on) { Chooser.listen(app, on); }
+
+    @JavascriptInterface public void startTicker(int ms) { Ticker.start(Math.max(50, ms)); }
+
+    @JavascriptInterface public void stopTicker() { Ticker.stop(); }
 
     @JavascriptInterface public boolean batteryUnrestricted() {
         PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
