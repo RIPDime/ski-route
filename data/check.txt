@@ -1,8 +1,8 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-21T11:27:32+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
-TRAILS 113 known, 36 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, maggiescanyon, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, comet, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, mottcanyon, 49er, cascade, samsdream, silverspur, tamarackreturn
-PARTLY CLOSED: mombo: Mombo Lower; comstock: Comstock Lower; northbowl: North Bowl
+STATUS 2026-12-21T21:56:20+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
+TRAILS 113 known, 34 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, maggiescanyon, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, mottcanyon, cascade, samsdream, silverspur, tamarackreturn
+PARTLY CLOSED: californiatrail: California Trail Upper; comstock: Comstock Lower; northbowl: North Bowl
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-21 03:00
 
@@ -99,10 +99,14 @@ PLAN FILE 2026-12-21 03:00
     [0m] Olympic Express 탑승
     [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
     [1150m] 갈림길에서 오른쪽 길 · Ponderosa (파랑)
-    [1893m] 연결 구간 66m (평지면 스케이팅)
-    [1959m] 도착 · Comet Express 타는 곳
-## Comet 루프
-  !! TODAY: comet 코스가 오늘 닫혀 있어요. | (works when open)
+    [1893m] 살짝 왼쪽 · Comet (파랑)
+    [2003m] 도착 · Comet Express 타는 곳
+## Comet 루프: 12 min | lifts Comet Express | runs Comet
+    [0m] Comet Express 탑승
+    [1142m] 하차 후 오른쪽 길 · Comet (파랑)
+    [1349m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [1485m] 갈림길에서 가운데 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [2469m] 도착 · Comet Express 타는 곳
 ## Comet → Aries → Dipper로: 12 min | lifts Comet Express | runs Aries → Orion → Nova
     [0m] Comet Express 탑승
     [1142m] 하차 후 오른쪽 길 · Aries (파랑) / 왼쪽은 상급 코스
@@ -125,24 +129,17 @@ PLAN FILE 2026-12-21 03:00
     [3335m] 직진 · Nova (파랑)
     [3428m] 오른쪽 · Orion (파랑)
     [3477m] 도착 · Dipper Express 타는 곳
-## 점심 · East Peak Lodge: 2 min | lifts - | runs 
-    [7m] 갈림길에서 가운데 길
-    [122m] 도착 · East Peak Lodge
-## Comet → Crossover → Olympic (평지, 속도 유지): 33 min | lifts Comet Express→Stagecoach Express | runs Aries → Orion's Belt → Big Dipper → Nevada Trail → Lower Stagecoach → Pepi's → Upper North Bowl → Olympic Downhill
-    [0m] Comet Express 탑승
-    [1142m] 하차 후 오른쪽 길 · Aries (파랑) / 왼쪽은 상급 코스
-    [1481m] 직진 · Orion (파랑)
-    [1530m] 갈림길에서 오른쪽 길 · Orion's Belt (파랑)
-    [1733m] 직진 · Big Dipper (파랑)
-    [2352m] 갈림길에서 오른쪽 길 · Big Dipper (파랑) / 왼쪽은 상급 코스
-    [2937m] 갈림길에서 왼쪽 길 · Big Dipper (파랑)
-    [2976m] 살짝 오른쪽 · Nevada Trail (파랑)
-    [4305m] 갈림길에서 오른쪽 길 · Lower Stagecoach (파랑)
-    [5460m] Stagecoach Express 탑승
-    [7206m] 하차 후 왼쪽 길 · Pepi's (파랑) / 오른쪽은 상급 코스
-    [7562m] 갈림길에서 오른쪽 길 · Upper North Bowl (파랑)
-    [7845m] 갈림길에서 오른쪽 길 · Olympic Downhill (파랑)
-    [8039m] 도착 · Olympic Express 타는 곳
+## 점심 · East Peak Lodge: 1 min | lifts - | runs 
+    [135m] 도착 · East Peak Lodge
+## Comet → Crossover → Olympic (평지, 속도 유지): 14 min | lifts Comet Express | runs Comet → Crossover → Olympic Downhill
+    [0m] 출발 · Comet (파랑)
+    [19m] Comet Express 탑승
+    [1160m] 하차 후 오른쪽 길 · Comet (파랑)
+    [1367m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [1504m] 갈림길에서 가운데 길 · Crossover (파랑) / 오른쪽은 상급 코스
+    [2709m] 살짝 오른쪽 · Cloud 9 (파랑)
+    [2830m] 살짝 오른쪽 · Olympic Downhill (파랑)
+    [3212m] 도착 · Olympic Express 타는 곳
 ## Olympic → Cloud 9 → Olympic Downhill: 11 min | lifts Olympic Express | runs Cloud 9 → Olympic Downhill
     [0m] Olympic Express 탑승
     [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
@@ -153,7 +150,7 @@ PLAN FILE 2026-12-21 03:00
     [1043m] 하차 후 오른쪽 길 · Olympic Downhill (파랑)
     [3125m] 살짝 오른쪽 · Lower Stagecoach (파랑)
     [4025m] 도착 · Stagecoach Lodge 주차장
-  riding total ~150 min (no lines)
+  riding total ~142 min (no lines)
 
 ==================== 강풍 대비 · 네바다 낮은 리프트  (homeBy 14:30) ====================
 ## Stagecoach → Pepi's → Olympic: 13 min | lifts Stagecoach Express | runs Pepi's → Upper North Bowl → Olympic Downhill
@@ -171,27 +168,25 @@ PLAN FILE 2026-12-21 03:00
     [0m] Olympic Express 탑승
     [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
     [1150m] 갈림길에서 오른쪽 길 · Ponderosa (파랑)
-    [1893m] 연결 구간 66m (평지면 스케이팅)
-    [1959m] 도착 · Comet Express 타는 곳
-## Comet 루프
-  !! TODAY: comet 코스가 오늘 닫혀 있어요. | (works when open)
-## 점심 · East Peak Lodge: 0 min | lifts - | runs 
-    [0m] 도착 · East Peak Lodge
-## Comet → Crossover → Olympic: 33 min | lifts Comet Express→Stagecoach Express | runs Aries → Orion's Belt → Big Dipper → Nevada Trail → Lower Stagecoach → Pepi's → Upper North Bowl → Olympic Downhill
+    [1893m] 살짝 왼쪽 · Comet (파랑)
+    [2003m] 도착 · Comet Express 타는 곳
+## Comet 루프 x2: 12 min | lifts Comet Express | runs Comet
     [0m] Comet Express 탑승
-    [1142m] 하차 후 오른쪽 길 · Aries (파랑) / 왼쪽은 상급 코스
-    [1481m] 직진 · Orion (파랑)
-    [1530m] 갈림길에서 오른쪽 길 · Orion's Belt (파랑)
-    [1733m] 직진 · Big Dipper (파랑)
-    [2352m] 갈림길에서 오른쪽 길 · Big Dipper (파랑) / 왼쪽은 상급 코스
-    [2937m] 갈림길에서 왼쪽 길 · Big Dipper (파랑)
-    [2976m] 살짝 오른쪽 · Nevada Trail (파랑)
-    [4305m] 갈림길에서 오른쪽 길 · Lower Stagecoach (파랑)
-    [5460m] Stagecoach Express 탑승
-    [7206m] 하차 후 왼쪽 길 · Pepi's (파랑) / 오른쪽은 상급 코스
-    [7562m] 갈림길에서 오른쪽 길 · Upper North Bowl (파랑)
-    [7845m] 갈림길에서 오른쪽 길 · Olympic Downhill (파랑)
-    [8039m] 도착 · Olympic Express 타는 곳
+    [1142m] 하차 후 오른쪽 길 · Comet (파랑)
+    [1349m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [1485m] 갈림길에서 가운데 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [2469m] 도착 · Comet Express 타는 곳
+## 점심 · East Peak Lodge: 0 min | lifts - | runs 
+    [14m] 도착 · East Peak Lodge
+## Comet → Crossover → Olympic: 14 min | lifts Comet Express | runs Comet → Crossover → Olympic Downhill
+    [0m] 출발 · Comet (파랑)
+    [19m] Comet Express 탑승
+    [1160m] 하차 후 오른쪽 길 · Comet (파랑)
+    [1367m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
+    [1504m] 갈림길에서 가운데 길 · Crossover (파랑) / 오른쪽은 상급 코스
+    [2709m] 살짝 오른쪽 · Cloud 9 (파랑)
+    [2830m] 살짝 오른쪽 · Olympic Downhill (파랑)
+    [3212m] 도착 · Olympic Express 타는 곳
 ## Stagecoach 루프: 22 min | lifts Stagecoach Express | runs Olympic Downhill → Lower Stagecoach → Stagecoach → Nevada Trail
     [0m] 출발 · Olympic Downhill (파랑)
     [953m] 살짝 오른쪽 · Lower Stagecoach (파랑)
@@ -203,4 +198,4 @@ PLAN FILE 2026-12-21 03:00
     [5680m] 도착 · Stagecoach Express 타는 곳
 ## 하산 · Stagecoach Lodge: 0 min | lifts - | runs 
     [0m] 도착 · Stagecoach Lodge 주차장
-  riding total ~100 min (no lines)
+  riding total ~105 min (no lines)
