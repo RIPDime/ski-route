@@ -1,7 +1,9 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-21T10:48:30+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
-TRAILS 113 known, 41 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, California Trail Lower, Canyonland Left, Canyonland Right, Liz's Lower, Liz's Upper, Mombo Lower, Ridge Run Lower, Ridge Run Upper, Ridge Way, Sky Chute, Gunbarrel Lower, Pinnacle Glades, Ski Way Glades, Sky Express Line, Gunbarrel Upper, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Cloud Nine, Comstock Lower, Comstock Upper, Dipper Return Lower, Dipper Return Upper, Mineshaft Lower, Mineshaft Upper, North Bowl Upper, Olympic Down Hill Lower, Olympic Down Hill Upper, Stagecoach Lower, Stagecoach Upper, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
+STATUS 2026-12-21T10:52:53+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
+TRAILS 113 known, 36 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, maggiescanyon, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, comet, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, mottcanyon, 49er, cascade, samsdream, silverspur, tamarackreturn
+PARTLY CLOSED: mombo: Mombo Lower; comstock: Comstock Lower; northbowl: North Bowl
+OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-21 03:00
 
 ==================== 12/22 · 캘리포니아 2026-12-22 (homeBy 14:45) ====================
@@ -190,10 +192,15 @@ PLAN FILE 2026-12-21 03:00
     [7562m] 갈림길에서 오른쪽 길 · Upper North Bowl (파랑)
     [7845m] 갈림길에서 오른쪽 길 · Olympic Downhill (파랑)
     [8039m] 도착 · Olympic Express 타는 곳
-## Stagecoach 루프
-  !! TODAY: stagecoach 코스가 오늘 닫혀 있어요. | (works when open)
-## 하산 · Stagecoach Lodge: 6 min | lifts - | runs Olympic Downhill → Lower Stagecoach
+## Stagecoach 루프: 22 min | lifts Stagecoach Express | runs Olympic Downhill → Lower Stagecoach → Stagecoach → Nevada Trail
     [0m] 출발 · Olympic Downhill (파랑)
     [953m] 살짝 오른쪽 · Lower Stagecoach (파랑)
-    [1853m] 도착 · Stagecoach Lodge 주차장
-  riding total ~84 min (no lines)
+    [1853m] Stagecoach Express 탑승
+    [3600m] 하차 후 왼쪽 · Stagecoach (파랑)
+    [3699m] 갈림길에서 왼쪽 길 · Stagecoach (파랑)
+    [4236m] 직진 · Nevada Trail (파랑)
+    [4526m] 갈림길에서 오른쪽 길 · Lower Stagecoach (파랑)
+    [5680m] 도착 · Stagecoach Express 타는 곳
+## 하산 · Stagecoach Lodge: 0 min | lifts - | runs 
+    [0m] 도착 · Stagecoach Lodge 주차장
+  riding total ~100 min (no lines)
