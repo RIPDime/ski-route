@@ -1,4 +1,4 @@
-const CACHE = 'skinav-v4';
+const CACHE = 'skinav-v5';
 const LEAFLET = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 const SHELL = ['./', 'index.html', 'routing.js', 'nav.js', 'plans.js', 'planner.js', 'manifest.json', 'icon.svg'];
 const DATA = ['data/osm.json', 'data/status.json', 'data/plan.json'];

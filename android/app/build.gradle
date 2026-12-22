@@ -10,7 +10,7 @@ android {
         applicationId 'io.github.ripdime.skiroute'
         minSdk 26
         targetSdk 34
-        versionCode 3
+        versionCode 4
         versionName '1.2'
     }
     // CI keeps one signing key in its private cache (never in the repo), so every new build

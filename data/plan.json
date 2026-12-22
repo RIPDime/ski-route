@@ -1,21 +1,22 @@
 {
- "version": "2026-12-21 03:00",
+ "version": "2026-12-22 08:00",
  "note": "스노보드 중급 검수안. 아침마다 리프트·코스 상태에 맞춰 이 파일이 바뀔 수 있어요.",
  "plans": [
   {
-   "id": "d1",
+   "id": "d1b",
    "date": "2026-12-22",
-   "title": "12/22 · 캘리포니아",
+   "title": "12/22 · 캘리포니아 (12시 캘리 롯지 점심)",
+   "short": "12/22 캘리",
    "base": {
     "label": "California Lodge 주차장",
     "lift": "tram",
     "end": "bot"
    },
    "homeBy": "14:45",
-   "note": "주차 예약 필요(ParkHeavenly.com). 강풍으로 트램·Sky가 닫히면 '강풍 대비'로 바꾸세요.",
+   "note": "11:05에는 Sky Express에서 점심 안내를 시작하세요. 아래로 내려오는 코스가 모두 닫혀 트램으로 내려와요.",
    "items": [
     {
-     "id": "d1-1",
+     "id": "t1",
      "t": "트램 → Patsy's → Powderbowl",
      "ride": "tram",
      "to": {
@@ -23,28 +24,63 @@
      }
     },
     {
-     "id": "d1-2",
-     "t": "Powderbowl → Maggie's → Sky Express로",
+     "id": "t2",
+     "t": "Powderbowl → Maggie's → Sky",
      "ride": "powderbowl",
      "to": {
       "lift": "sky"
      }
     },
     {
-     "id": "d1-3",
-     "t": "Sky Express → Ridge Run (호수 뷰)",
+     "id": "t3",
+     "t": "필수 1 · Sky → Ridge Run 호수 뷰",
      "ride": "sky",
      "to": {
       "lift": "sky"
      },
      "prefer": [
       "ridge run"
-     ],
-     "repeat": 2
+     ]
     },
     {
-     "id": "d1-4",
-     "t": "Canyon Express → High Five",
+     "id": "t4",
+     "t": "필수 2 · Sky → Liz's 호수 뷰",
+     "ride": "sky",
+     "to": {
+      "lift": "sky"
+     },
+     "prefer": [
+      "liz's"
+     ]
+    },
+    {
+     "id": "t5",
+     "t": "12시 점심 · 트램 타고 California Lodge로",
+     "ride": "sky",
+     "meal": "calodge",
+     "prefer": [
+      "ridge run"
+     ]
+    },
+    {
+     "id": "t6",
+     "t": "오후 시작 · 트램 → Powderbowl",
+     "ride": "tram",
+     "to": {
+      "lift": "powderbowl"
+     }
+    },
+    {
+     "id": "t7",
+     "t": "Powderbowl → Maggie's → Sky",
+     "ride": "powderbowl",
+     "to": {
+      "lift": "sky"
+     }
+    },
+    {
+     "id": "t8",
+     "t": "Canyon → High Five",
      "ride": "canyon",
      "to": {
       "lift": "canyon"
@@ -54,7 +90,53 @@
      ]
     },
     {
-     "id": "d1-5",
+     "id": "t9",
+     "t": "마지막 · Sky → Ridge Run 호수 뷰",
+     "ride": "sky",
+     "to": {
+      "lift": "sky"
+     },
+     "prefer": [
+      "ridge run"
+     ]
+    },
+    {
+     "id": "t10",
+     "t": "하산 · 트램 타고 California Lodge",
+     "home": true
+    }
+   ]
+  },
+  {
+   "id": "d1cal",
+   "title": "오후 옵션 · California Trail 위쪽이 열렸을 때만",
+   "short": "Cal Trail 옵션",
+   "base": {
+    "label": "California Lodge 주차장",
+    "lift": "tram",
+    "end": "bot"
+   },
+   "homeBy": "14:45",
+   "note": "California Trail Upper가 닫혀 있으면 네바다에서 못 돌아올 수 있어요. 열린 것을 확인하고 13:45 전에 Sky를 탈 때만 쓰세요.",
+   "items": [
+    {
+     "id": "t6",
+     "t": "오후 시작 · 트램 → Powderbowl",
+     "ride": "tram",
+     "to": {
+      "lift": "powderbowl"
+     }
+    },
+    {
+     "id": "t7",
+     "t": "Powderbowl → Maggie's → Sky",
+     "ride": "powderbowl",
+     "to": {
+      "lift": "sky"
+     }
+    },
+    {
+     "id": "t8",
      "t": "Sky → Skyline Trail → Dipper (평지, 속도 유지)",
      "ride": "sky",
      "to": {
@@ -66,8 +148,8 @@
      ]
     },
     {
-     "id": "d1-6",
-     "t": "Dipper → California Trail → Sky (평지, 속도 유지)",
+     "id": "t9",
+     "t": "Dipper → California Trail → Sky 호수 뷰",
      "ride": "dipper",
      "to": {
       "lift": "sky"
@@ -77,30 +159,11 @@
      ]
     },
     {
-     "id": "d1-7",
-     "t": "점심 · Sky → Ridge Run → Lakeview Lodge",
-     "ride": "sky",
-     "meal": "lakeview",
-     "prefer": [
-      "ridge run"
-     ]
-    },
-    {
-     "id": "d1-8",
-     "t": "오후 Powderbowl 루프",
-     "ride": "powderbowl",
-     "to": {
-      "lift": "powderbowl"
-     },
-     "repeat": 2
-    },
-    {
-     "id": "d1-9",
-     "t": "하산 · California Lodge",
+     "id": "t10",
+     "t": "하산 · 트램 타고 California Lodge",
      "home": true
     }
-   ],
-   "short": "12/22 캘리"
+   ]
   },
   {
    "id": "d2",

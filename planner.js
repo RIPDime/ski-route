@@ -20,6 +20,8 @@
     if (cands.length && (!anchor || R.dist(cands[0].coord, anchor.coord) < 700)) coord = cands[0].coord;
     if (!coord && anchor) coord = anchor.coord;
     if (!coord) return null;
+    // a base lodge right next to its lift: use the lift itself, not a stray service path nearby
+    if (anchor && d.anchor.end === 'bot' && R.dist(coord, anchor.coord) < 300) return { key: anchor.key, coord, label: d.name, walk: R.dist(coord, anchor.coord) };
     const n = R.nearestNode(g, coord, 300);
     if (n) return { key: n.key, coord, label: d.name, walk: n.d };
     return anchor ? { key: anchor.key, coord: anchor.coord, label: d.name } : null;
