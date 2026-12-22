@@ -1,5 +1,5 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-22T15:52:35+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
+STATUS 2026-12-22T16:07:29+00:00  | closed lifts: Boulder, First Ride, Galaxy, Mott Canyon, North Bowl Express, World Cup, Pioneer
 TRAILS 113 known, 34 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
 CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, maggiescanyon, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, mottcanyon, cascade, samsdream, silverspur, tamarackreturn
 PARTLY CLOSED: californiatrail: California Trail Upper; comstock: Comstock Lower; northbowl: North Bowl
