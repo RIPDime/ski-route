@@ -1,7 +1,7 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-23T04:41:25+00:00  | closed lifts: Boulder, First Ride, Galaxy, North Bowl Express, World Cup, Pioneer
-TRAILS 113 known, 32 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, mottcanyon, cascade, samsdream, tamarackreturn
+STATUS 2026-12-23T19:46:40+00:00  | closed lifts: Boulder, Galaxy, North Bowl Express, World Cup, Pioneer
+TRAILS 113 known, 31 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): groovetrail, pioneertrail, pomatrail, roundabout, worldcup, eastbowlwoods, gunbarrel, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, boulderbowl, bouldercarpetrun, boulderchute, galaxy, galaxywoods, mineshaft, outlaw, perimeter, stagecoachreturn, bohemiangrove, nevadawoods, theburn, killebrewcanyon, cascade, samsdream, tamarackreturn
 PARTLY CLOSED: californiatrail: California Trail Upper; comstock: Comstock Lower; northbowl: North Bowl
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-22 08:00
