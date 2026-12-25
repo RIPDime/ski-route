@@ -1,7 +1,7 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-25T19:33:23+00:00  | closed lifts: Galaxy, World Cup, Pioneer
-TRAILS 113 known, 24 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): pioneertrail, roundabout, worldcup, eastbowlwoods, gunbarrel, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, bouldercarpetrun, galaxy, galaxywoods, mineshaft, outlaw, perimeter, theburn, killebrewcanyon, mottcanyon, cascade, tamarackreturn
+STATUS 2026-12-25T23:33:11+00:00  | closed lifts: Galaxy, Mott Canyon, World Cup, Pioneer
+TRAILS 113 known, 21 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): pioneertrail, eastbowlwoods, gunbarrel, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, bouldercarpetrun, galaxy, galaxywoods, mineshaft, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade, tamarackreturn
 PARTLY CLOSED: californiatrail: California Trail Upper; comstock: Comstock Lower
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-22 08:00
@@ -35,16 +35,18 @@ PLAN FILE 2026-12-22 08:00
     [3198m] 살짝 오른쪽 · High Five (파랑)
     [3274m] 갈림길에서 오른쪽 길 · 이름 없는 코스 (파랑)
     [3345m] 도착 · Sky Express 타는 곳
-## 12시 점심 · 트램 타고 California Lodge로: 33 min | lifts Sky Express→Patsy's | down Aerial Tramway | runs Ridge Run → Maggie's → Steins Way
+## 12시 점심 · 트램 타고 California Lodge로: 31 min | lifts Sky Express | runs Ridge Run → Maggie's → Steins Way → Round-a-Bout → World Cup
     [0m] Sky Express 탑승
     [1345m] 하차 후 오른쪽 길 · Ridge Run (파랑) / 왼쪽은 상급 코스
     [3037m] 갈림길에서 왼쪽 길 · Ridge Run (파랑) / 오른쪽은 상급 코스
     [3701m] 갈림길에서 왼쪽 길 · Maggie's (초록)
     [4319m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
-    [4927m] Patsy's 탑승
-    [5292m] 하차 후 왼쪽 길 · Patsy's (초록)
-    [5474m] Aerial Tramway 타고 내려가기
-    [6620m] 도착 · California Lodge
+    [4898m] 갈림길에서 가운데 길 · Maggie's (초록)
+    [4981m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [8644m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
+    [8676m] 살짝 왼쪽 · World Cup (파랑)
+    [9037m] 갈림길에서 왼쪽 길
+    [9104m] 도착 · California Lodge
 ## 오후 시작 · 트램 → Powderbowl: 10 min | lifts Aerial Tramway | runs Patsy's
     [0m] Aerial Tramway 탑승
     [1146m] 하차 후 직진 · 이름 없는 코스 (초록)
@@ -75,15 +77,17 @@ PLAN FILE 2026-12-22 08:00
     [3151m] 갈림길에서 왼쪽 길 · Ridge Run (파랑) / 오른쪽은 상급 코스
     [4036m] 갈림길에서 가운데 길 · 이름 없는 코스 (파랑)
     [4107m] 도착 · Sky Express 타는 곳
-## 하산 · 트램 타고 California Lodge: 18 min | lifts Patsy's | down Aerial Tramway | runs 이름 없는 코스 → Maggie's → Steins Way
+## 하산 · 트램 타고 California Lodge: 17 min | lifts - | runs 이름 없는 코스 → Maggie's → Steins Way → Round-a-Bout → World Cup
     [71m] 갈림길에서 가운데 길 · 이름 없는 코스 (초록)
     [406m] 살짝 오른쪽 · Maggie's (초록)
     [643m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
-    [1250m] Patsy's 탑승
-    [1615m] 하차 후 왼쪽 길 · Patsy's (초록)
-    [1798m] Aerial Tramway 타고 내려가기
-    [2944m] 도착 · California Lodge 주차장
-  riding total ~148 min (no lines)
+    [1221m] 갈림길에서 가운데 길 · Maggie's (초록)
+    [1304m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [4967m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
+    [4999m] 살짝 왼쪽 · World Cup (파랑)
+    [5360m] 갈림길에서 왼쪽 길
+    [5427m] 도착 · California Lodge 주차장
+  riding total ~145 min (no lines)
 
 ==================== 오후 옵션 · California Trail 위쪽이 열렸을 때만  (homeBy 14:45) ====================
 ## 오후 시작 · 트램 → Powderbowl: 10 min | lifts Aerial Tramway | runs Patsy's
@@ -117,15 +121,17 @@ PLAN FILE 2026-12-22 08:00
     [2040m] 갈림길에서 오른쪽 길 · California Trail (파랑) / 왼쪽은 최상급 코스
     [3446m] 갈림길에서 오른쪽 길 · Advanced California Trail (파랑)
     [3998m] 도착 · Sky Express 타는 곳
-## 하산 · 트램 타고 California Lodge: 18 min | lifts Patsy's | down Aerial Tramway | runs 이름 없는 코스 → Maggie's → Steins Way
+## 하산 · 트램 타고 California Lodge: 17 min | lifts - | runs 이름 없는 코스 → Maggie's → Steins Way → Round-a-Bout → World Cup
     [71m] 갈림길에서 가운데 길 · 이름 없는 코스 (초록)
     [406m] 살짝 오른쪽 · Maggie's (초록)
     [643m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
-    [1250m] Patsy's 탑승
-    [1615m] 하차 후 왼쪽 길 · Patsy's (초록)
-    [1798m] Aerial Tramway 타고 내려가기
-    [2944m] 도착 · California Lodge 주차장
-  riding total ~70 min (no lines)
+    [1221m] 갈림길에서 가운데 길 · Maggie's (초록)
+    [1304m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [4967m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
+    [4999m] 살짝 왼쪽 · World Cup (파랑)
+    [5360m] 갈림길에서 왼쪽 길
+    [5427m] 도착 · California Lodge 주차장
+  riding total ~69 min (no lines)
 
 ==================== 12/23 · 네바다 2026-12-23 (homeBy 14:30) ====================
 ## Stagecoach → Pepi's → Olympic (Pepi's 속도 유지): 13 min | lifts Stagecoach Express | runs Pepi's → Upper North Bowl → Olympic Downhill
