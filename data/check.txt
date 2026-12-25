@@ -1,5 +1,5 @@
 OSM 2026-12-21T08:49:10+00:00 | lifts 23 | runs 165
-STATUS 2026-12-24T23:53:35+00:00  | closed lifts: Big Easy, Dipper Express, Galaxy, Heavenly Gondola, Mott Canyon, Sky Express, Tamarack Express, World Cup, Pioneer
+STATUS 2026-12-25T04:31:31+00:00  | closed lifts: Aerial Tramway, Big Easy, Boulder, Canyon Express, Comet Express, Dipper Express, First Ride, Galaxy, Heavenly Gondola, Groove, Gunbarrel Express, Mott Canyon, North Bowl Express, Olympic Express, Patsy's, Powderbowl Express, Sky Express, Stagecoach Express, Tamarack Express, World Cup, Pioneer
 TRAILS 113 known, 24 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
 CLOSED (whole run): pioneertrail, roundabout, worldcup, eastbowlwoods, gunbarrel, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, eastbowl, hogsback, theface, bouldercarpetrun, galaxy, galaxywoods, mineshaft, outlaw, perimeter, theburn, killebrewcanyon, mottcanyon, cascade, tamarackreturn
 PARTLY CLOSED: californiatrail: California Trail Upper; comstock: Comstock Lower
@@ -7,177 +7,81 @@ OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The M
 PLAN FILE 2026-12-22 08:00
 
 ==================== 12/22 · 캘리포니아 (12시 캘리 롯지 점심) 2026-12-22 (homeBy 14:45) ====================
-## 트램 → Patsy's → Powderbowl: 10 min | lifts Aerial Tramway | runs Patsy's
-    [0m] Aerial Tramway 탑승
-    [1146m] 하차 후 직진 · 이름 없는 코스 (초록)
-    [1265m] 갈림길에서 오른쪽 길 · Patsy's (초록)
-    [1759m] 갈림길에서 가운데 길 · Maggie's (초록)
-    [1826m] 갈림길에서 가운데 길 · Mombo (파랑)
-    [1867m] 도착 · Powderbowl Express 타는 곳
+## 트램 → Patsy's → Powderbowl
+  !! TODAY: Aerial Tramway가 오늘 운휴예요. | (works when open)
 ## Powderbowl → Maggie's → Sky
-  !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
+  !! TODAY: Powderbowl Express가 오늘 운휴예요. | (works when open)
 ## 필수 1 · Sky → Ridge Run 호수 뷰
   !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
 ## 필수 2 · Sky → Liz's 호수 뷰
   !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
 ## 12시 점심 · 트램 타고 California Lodge로
   !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
-## 오후 시작 · 트램 → Powderbowl: 24 min | lifts Groove→Aerial Tramway | down Aerial Tramway | runs Patsy's
-    [0m] 출발 · Groove Park (초록)
-    [29m] Groove 탑승
-    [406m] 하차 후 왼쪽 길 · Groove Park (초록)
-    [511m] 갈림길에서 왼쪽 길
-    [628m] Aerial Tramway 타고 내려가기
-    [1774m] Aerial Tramway 탑승
-    [2920m] 하차 후 직진 · 이름 없는 코스 (초록)
-    [3039m] 갈림길에서 오른쪽 길 · Patsy's (초록)
-    [3533m] 갈림길에서 가운데 길 · Maggie's (초록)
-    [3600m] 갈림길에서 가운데 길 · Mombo (파랑)
-    [3641m] 도착 · Powderbowl Express 타는 곳
+## 오후 시작 · 트램 → Powderbowl
+  !! TODAY: Aerial Tramway가 오늘 운휴예요. | (works when open)
 ## Powderbowl → Maggie's → Sky
-  !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
-## Canyon → High Five: 20 min | lifts Powderbowl Express→Canyon Express | runs Maggie's → Ridge Run → High Five
-    [0m] Powderbowl Express 탑승
-    [693m] 하차 후 살짝 왼쪽 · Mombo (파랑)
-    [808m] 갈림길에서 오른쪽 길 · Maggie's (초록)
-    [1058m] 갈림길에서 오른쪽 길 · Ridge Run (파랑)
-    [1280m] 갈림길에서 오른쪽 길 · 이름 없는 코스 (파랑)
-    [1323m] Canyon Express 탑승
-    [2480m] 하차 후 크게 왼쪽으로 돌아 · High Five (파랑)
-    [3150m] 갈림길에서 오른쪽 길 · High Five (파랑)
-    [3762m] 갈림길에서 왼쪽 길 · 이름 없는 코스 (파랑)
-    [3805m] 도착 · Canyon Express 타는 곳
+  !! TODAY: Powderbowl Express가 오늘 운휴예요. | (works when open)
+## Canyon → High Five
+  !! TODAY: Canyon Express가 오늘 운휴예요. | (works when open)
 ## 마지막 · Sky → Ridge Run 호수 뷰
   !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
-## 하산 · 트램 타고 California Lodge: 18 min | lifts Patsy's | down Aerial Tramway | runs 이름 없는 코스 → Maggie's → Steins Way
-    [0m] 출발 · 이름 없는 코스 (초록)
-    [43m] 갈림길에서 가운데 길 · 이름 없는 코스 (초록)
-    [378m] 살짝 오른쪽 · Maggie's (초록)
-    [615m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
-    [1222m] Patsy's 탑승
-    [1587m] 하차 후 왼쪽 길 · Patsy's (초록)
-    [1770m] Aerial Tramway 타고 내려가기
-    [2916m] 도착 · California Lodge 주차장
-  riding total ~72 min (no lines)
+## 하산 · 트램 타고 California Lodge
+  !! TODAY: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요. | also fails with everything open: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.
+  riding total ~0 min (no lines)
 
 ==================== 오후 옵션 · California Trail 위쪽이 열렸을 때만  (homeBy 14:45) ====================
-## 오후 시작 · 트램 → Powderbowl: 10 min | lifts Aerial Tramway | runs Patsy's
-    [0m] Aerial Tramway 탑승
-    [1146m] 하차 후 직진 · 이름 없는 코스 (초록)
-    [1265m] 갈림길에서 오른쪽 길 · Patsy's (초록)
-    [1759m] 갈림길에서 가운데 길 · Maggie's (초록)
-    [1826m] 갈림길에서 가운데 길 · Mombo (파랑)
-    [1867m] 도착 · Powderbowl Express 타는 곳
+## 오후 시작 · 트램 → Powderbowl
+  !! TODAY: Aerial Tramway가 오늘 운휴예요. | (works when open)
 ## Powderbowl → Maggie's → Sky
-  !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
+  !! TODAY: Powderbowl Express가 오늘 운휴예요. | (works when open)
 ## Sky → Skyline Trail → Dipper (평지, 속도 유지)
   !! TODAY: Sky Express가 오늘 운휴예요. | (works when open)
 ## Dipper → California Trail → Sky 호수 뷰
   !! TODAY: Dipper Express가 오늘 운휴예요. | (works when open)
-## 하산 · 트램 타고 California Lodge: 14 min | lifts Groove | down Aerial Tramway | runs 
-    [0m] 출발 · Groove Park (초록)
-    [29m] Groove 탑승
-    [406m] 하차 후 왼쪽 길 · Groove Park (초록)
-    [511m] 갈림길에서 왼쪽 길
-    [628m] Aerial Tramway 타고 내려가기
-    [1774m] 도착 · California Lodge 주차장
-  riding total ~24 min (no lines)
+## 하산 · 트램 타고 California Lodge
+  !! TODAY: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요. | also fails with everything open: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.
+  riding total ~0 min (no lines)
 
 ==================== 12/23 · 네바다 2026-12-23 (homeBy 14:30) ====================
-## Stagecoach → Pepi's → Olympic (Pepi's 속도 유지): 13 min | lifts Stagecoach Express | runs Pepi's → Upper North Bowl → Olympic Downhill
-    [0m] Stagecoach Express 탑승
-    [1747m] 하차 후 왼쪽 길 · Pepi's (파랑) / 오른쪽은 상급 코스
-    [2103m] 갈림길에서 오른쪽 길 · Upper North Bowl (파랑)
-    [2385m] 갈림길에서 오른쪽 길 · Olympic Downhill (파랑)
-    [2579m] 도착 · Olympic Express 타는 곳
-## Olympic → Cloud 9 → Olympic Downhill: 11 min | lifts Olympic Express | runs Cloud 9 → Olympic Downhill
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
-    [1841m] 살짝 오른쪽 · Olympic Downhill (파랑)
-    [2222m] 도착 · Olympic Express 타는 곳
-## Olympic → Comet으로: 10 min | lifts Olympic Express | runs Ponderosa
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
-    [1150m] 갈림길에서 오른쪽 길 · Ponderosa (파랑)
-    [1893m] 살짝 왼쪽 · Comet (파랑)
-    [2003m] 도착 · Comet Express 타는 곳
-## Comet 루프: 12 min | lifts Comet Express | runs Comet
-    [0m] Comet Express 탑승
-    [1142m] 하차 후 오른쪽 길 · Comet (파랑)
-    [1349m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [1485m] 갈림길에서 가운데 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [2469m] 도착 · Comet Express 타는 곳
+## Stagecoach → Pepi's → Olympic (Pepi's 속도 유지)
+  !! TODAY: Stagecoach Express가 오늘 운휴예요. | (works when open)
+## Olympic → Cloud 9 → Olympic Downhill
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+## Olympic → Comet으로
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+## Comet 루프
+  !! TODAY: Comet Express가 오늘 운휴예요. | (works when open)
 ## Comet → Aries → Dipper로
-  !! TODAY: Dipper Express가 오늘 운휴예요. | (works when open)
+  !! TODAY: Comet Express가 오늘 운휴예요. | (works when open)
 ## Dipper → Orion
   !! TODAY: Dipper Express가 오늘 운휴예요. | (works when open)
 ## Dipper → Big Dipper
   !! TODAY: Dipper Express가 오늘 운휴예요. | (works when open)
-## 점심 · East Peak Lodge: 1 min | lifts - | runs 
-    [132m] 도착 · East Peak Lodge
-## Comet → Crossover → Olympic (평지, 속도 유지): 15 min | lifts Comet Express | runs Comet → Crossover → Olympic Downhill
-    [154m] Comet Express 탑승
-    [1296m] 하차 후 오른쪽 길 · Comet (파랑)
-    [1503m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [1639m] 갈림길에서 가운데 길 · Crossover (파랑) / 오른쪽은 상급 코스
-    [2844m] 살짝 오른쪽 · Cloud 9 (파랑)
-    [2966m] 살짝 오른쪽 · Olympic Downhill (파랑)
-    [3347m] 도착 · Olympic Express 타는 곳
-## Olympic → Cloud 9 → Olympic Downhill: 11 min | lifts Olympic Express | runs Cloud 9 → Olympic Downhill
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
-    [1841m] 살짝 오른쪽 · Olympic Downhill (파랑)
-    [2222m] 도착 · Olympic Express 타는 곳
-## 하산 · Olympic Downhill → Stagecoach: 16 min | lifts Olympic Express | runs Olympic Downhill → Lower Stagecoach
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 오른쪽 길 · Olympic Downhill (파랑)
-    [3125m] 살짝 오른쪽 · Lower Stagecoach (파랑)
-    [4025m] 도착 · Stagecoach Lodge 주차장
-  riding total ~89 min (no lines)
+## 점심 · East Peak Lodge
+  !! TODAY: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요. | also fails with everything open: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.
+## Comet → Crossover → Olympic (평지, 속도 유지)
+  !! TODAY: Comet Express가 오늘 운휴예요. | (works when open)
+## Olympic → Cloud 9 → Olympic Downhill
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+## 하산 · Olympic Downhill → Stagecoach
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+  riding total ~0 min (no lines)
 
 ==================== 강풍 대비 · 네바다 낮은 리프트  (homeBy 14:30) ====================
-## Stagecoach → Pepi's → Olympic: 13 min | lifts Stagecoach Express | runs Pepi's → Upper North Bowl → Olympic Downhill
-    [0m] Stagecoach Express 탑승
-    [1747m] 하차 후 왼쪽 길 · Pepi's (파랑) / 오른쪽은 상급 코스
-    [2103m] 갈림길에서 오른쪽 길 · Upper North Bowl (파랑)
-    [2385m] 갈림길에서 오른쪽 길 · Olympic Downhill (파랑)
-    [2579m] 도착 · Olympic Express 타는 곳
-## Olympic → Cloud 9 → Olympic Downhill x2: 11 min | lifts Olympic Express | runs Cloud 9 → Olympic Downhill
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
-    [1841m] 살짝 오른쪽 · Olympic Downhill (파랑)
-    [2222m] 도착 · Olympic Express 타는 곳
-## Olympic → Comet으로: 10 min | lifts Olympic Express | runs Ponderosa
-    [0m] Olympic Express 탑승
-    [1043m] 하차 후 가운데 길 · Cloud 9 (파랑)
-    [1150m] 갈림길에서 오른쪽 길 · Ponderosa (파랑)
-    [1893m] 살짝 왼쪽 · Comet (파랑)
-    [2003m] 도착 · Comet Express 타는 곳
-## Comet 루프 x2: 12 min | lifts Comet Express | runs Comet
-    [0m] Comet Express 탑승
-    [1142m] 하차 후 오른쪽 길 · Comet (파랑)
-    [1349m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [1485m] 갈림길에서 가운데 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [2469m] 도착 · Comet Express 타는 곳
-## 점심 · East Peak Lodge: 1 min | lifts - | runs 
-    [132m] 도착 · East Peak Lodge
-## Comet → Crossover → Olympic: 15 min | lifts Comet Express | runs Comet → Crossover → Olympic Downhill
-    [154m] Comet Express 탑승
-    [1296m] 하차 후 오른쪽 길 · Comet (파랑)
-    [1503m] 갈림길에서 왼쪽 길 · Comet (파랑) / 오른쪽은 상급 코스
-    [1639m] 갈림길에서 가운데 길 · Crossover (파랑) / 오른쪽은 상급 코스
-    [2844m] 살짝 오른쪽 · Cloud 9 (파랑)
-    [2966m] 살짝 오른쪽 · Olympic Downhill (파랑)
-    [3347m] 도착 · Olympic Express 타는 곳
-## Stagecoach 루프: 22 min | lifts Stagecoach Express | runs Olympic Downhill → Lower Stagecoach → Stagecoach → Nevada Trail
-    [0m] 출발 · Olympic Downhill (파랑)
-    [953m] 살짝 오른쪽 · Lower Stagecoach (파랑)
-    [1853m] Stagecoach Express 탑승
-    [3600m] 하차 후 왼쪽 · Stagecoach (파랑)
-    [3699m] 갈림길에서 왼쪽 길 · Stagecoach (파랑)
-    [4236m] 직진 · Nevada Trail (파랑)
-    [4526m] 갈림길에서 오른쪽 길 · Lower Stagecoach (파랑)
-    [5680m] 도착 · Stagecoach Express 타는 곳
-## 하산 · Stagecoach Lodge: 0 min | lifts - | runs 
-    [0m] 도착 · Stagecoach Lodge 주차장
-  riding total ~107 min (no lines)
+## Stagecoach → Pepi's → Olympic
+  !! TODAY: Stagecoach Express가 오늘 운휴예요. | (works when open)
+## Olympic → Cloud 9 → Olympic Downhill
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+## Olympic → Comet으로
+  !! TODAY: Olympic Express가 오늘 운휴예요. | (works when open)
+## Comet 루프
+  !! TODAY: Comet Express가 오늘 운휴예요. | (works when open)
+## 점심 · East Peak Lodge
+  !! TODAY: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요. | also fails with everything open: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.
+## Comet → Crossover → Olympic
+  !! TODAY: Comet Express가 오늘 운휴예요. | (works when open)
+## Stagecoach 루프
+  !! TODAY: Stagecoach Express가 오늘 운휴예요. | (works when open)
+## 하산 · Stagecoach Lodge
+  !! TODAY: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요. | also fails with everything open: 현재 위치를 아직 못 잡았어요. 하늘이 보이는 곳에서 잠시 기다려 주세요.
+  riding total ~0 min (no lines)
