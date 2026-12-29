@@ -1,5 +1,5 @@
 OSM 2026-12-27T22:46:03+00:00 | lifts 24 | runs 167
-STATUS 2026-12-29T04:57:17+00:00  | closed lifts: Galaxy, World Cup, Pioneer
+STATUS 2026-12-29T05:50:04+00:00  | closed lifts: Galaxy, World Cup, Pioneer
 TRAILS 113 known, 15 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
 CLOSED (whole run): pioneertrail, eastbowlwoods, pinnacleglades, pinnacles, pistol, skycanyon, westbowl, hogsback, galaxy, galaxywoods, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade
 PARTLY CLOSED: gunbarrel: Gunbarrel Lower; comstock: Comstock Lower; mineshaft: Mineshaft Lower
