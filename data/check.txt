@@ -1,5 +1,5 @@
 OSM 2026-12-27T22:46:03+00:00 | lifts 24 | runs 167
-STATUS 2026-12-31T01:17:58+00:00  | closed lifts: Aerial Tramway, Big Easy, Boulder, Canyon Express, Comet Express, Dipper Express, First Ride, Galaxy, Heavenly Gondola, Groove, Gunbarrel Express, Mott Canyon, North Bowl Express, Olympic Express, Patsy's, Powderbowl Express, Sky Express, Stagecoach Express, Tamarack Express, World Cup, Pioneer
+STATUS 2026-12-31T04:54:38+00:00  | closed lifts: Aerial Tramway, Big Easy, Boulder, Canyon Express, Comet Express, Dipper Express, First Ride, Galaxy, Heavenly Gondola, Groove, Gunbarrel Express, Mott Canyon, North Bowl Express, Olympic Express, Patsy's, Powderbowl Express, Sky Express, Stagecoach Express, Tamarack Express, World Cup, Pioneer
 TRAILS 113 known, 13 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
 CLOSED (whole run): eastbowlwoods, pinnacleglades, pinnacles, pistol, westbowl, hogsback, galaxy, galaxywoods, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade
 PARTLY CLOSED: gunbarrel: Gunbarrel Lower; comstock: Comstock Lower; mineshaft: Mineshaft Lower
