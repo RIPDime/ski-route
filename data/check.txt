@@ -1,7 +1,7 @@
 OSM 2026-12-27T22:46:03+00:00 | lifts 24 | runs 167
-STATUS 2026-12-31T20:47:10+00:00 <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1011)> | closed lifts: (none)
-TRAILS 113 known, 13 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): eastbowlwoods, pinnacleglades, pinnacles, pistol, westbowl, hogsback, galaxy, galaxywoods, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade
+STATUS 2027-01-01T05:15:17+00:00  | closed lifts: World Cup, Pioneer
+TRAILS 113 known, 11 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): pinnacleglades, pinnacles, grooveterrainpark, lakeviewterrainpark, galaxy, galaxywoods, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade
 PARTLY CLOSED: comstock: Comstock Lower; mineshaft: Mineshaft Lower
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-22 08:00
@@ -44,6 +44,7 @@ PLAN FILE 2026-12-22 08:00
     [4319m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
     [4898m] 갈림길에서 가운데 길 · Maggie's (초록)
     [4981m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [7466m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑) / 오른쪽은 상급 코스
     [8644m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
     [8676m] 갈림길에서 왼쪽 길 · World Cup (파랑) / 오른쪽은 최상급 코스
     [9037m] 갈림길에서 왼쪽 길
@@ -84,6 +85,7 @@ PLAN FILE 2026-12-22 08:00
     [643m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
     [1221m] 갈림길에서 가운데 길 · Maggie's (초록)
     [1304m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [3789m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑) / 오른쪽은 상급 코스
     [4967m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
     [4999m] 갈림길에서 왼쪽 길 · World Cup (파랑) / 오른쪽은 최상급 코스
     [5360m] 갈림길에서 왼쪽 길
@@ -128,6 +130,7 @@ PLAN FILE 2026-12-22 08:00
     [643m] 갈림길에서 왼쪽 길 · Steins Way (파랑)
     [1221m] 갈림길에서 가운데 길 · Maggie's (초록)
     [1304m] 갈림길에서 가운데 길 · Round-a-Bout (파랑)
+    [3789m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑) / 오른쪽은 상급 코스
     [4967m] 갈림길에서 왼쪽 길 · Round-a-Bout (파랑)
     [4999m] 갈림길에서 왼쪽 길 · World Cup (파랑) / 오른쪽은 최상급 코스
     [5360m] 갈림길에서 왼쪽 길
