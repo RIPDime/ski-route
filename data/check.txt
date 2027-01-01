@@ -1,8 +1,8 @@
 OSM 2026-12-27T22:46:03+00:00 | lifts 24 | runs 167
-STATUS 2027-01-01T05:15:17+00:00  | closed lifts: World Cup, Pioneer
-TRAILS 113 known, 11 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): pinnacleglades, pinnacles, grooveterrainpark, lakeviewterrainpark, galaxy, galaxywoods, outlaw, perimeter, killebrewcanyon, mottcanyon, cascade
-PARTLY CLOSED: comstock: Comstock Lower; mineshaft: Mineshaft Lower
+STATUS 2027-01-01T21:08:56+00:00  | closed lifts: World Cup
+TRAILS 113 known, 8 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): pinnacleglades, pinnacles, grooveterrainpark, lakeviewterrainpark, galaxywoods, killebrewcanyon, mottcanyon, cascade
+PARTLY CLOSED: (none)
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-22 08:00
 
