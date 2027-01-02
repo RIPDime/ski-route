@@ -1,7 +1,7 @@
 OSM 2026-12-27T22:46:03+00:00 | lifts 24 | runs 167
-STATUS 2027-01-01T21:08:56+00:00  | closed lifts: World Cup
-TRAILS 113 known, 8 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
-CLOSED (whole run): pinnacleglades, pinnacles, grooveterrainpark, lakeviewterrainpark, galaxywoods, killebrewcanyon, mottcanyon, cascade
+STATUS 2027-01-02T02:00:27+00:00  | closed lifts: World Cup, Pioneer
+TRAILS 113 known, 3 closed | feed keys: Date,ErrorDetails,GroomingAreas,IsSuccessful,Lifts,ResortId
+CLOSED (whole run): grooveterrainpark, killebrewcanyon, mottcanyon
 PARTLY CLOSED: (none)
 OFFICIAL TRAIL NAMES NOT IN MAP: Groove Trail, Pioneer Trail, Sky Chute 2, The Meadow, Ridge Way, Sky Chute, Pinnacle Glades, Ski Way Glades, Sky Express Line, Groove Terrain Park, Lakeview Terrain Park, Boulder Carpet Run, Killebrew Canyon, Mott Canyon, Big Easy, Black Bear Hollow, Red Fir, Tubing Run
 PLAN FILE 2026-12-22 08:00
@@ -110,6 +110,7 @@ PLAN FILE 2026-12-22 08:00
 ## Sky → Skyline Trail → Dipper (평지, 속도 유지): 18 min | lifts Sky Express | runs Skyline Trail → Big Dipper → 이름 없는 코스 → Orion
     [0m] Sky Express 탑승
     [1345m] 하차 후 가운데 길 · Skyline Trail (파랑) / 왼쪽은 상급 코스
+    [2075m] 갈림길에서 오른쪽 길 · Skyline Trail (파랑) / 왼쪽은 상급 코스
     [2314m] 갈림길에서 왼쪽 길 · Skyline Trail (파랑) / 오른쪽은 상급 코스
     [2562m] 갈림길에서 왼쪽 길 · Skyline Trail (파랑) / 오른쪽은 상급 코스
     [2758m] 갈림길에서 왼쪽 길 · Skyline Trail (파랑)
